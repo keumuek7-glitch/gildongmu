@@ -5,6 +5,7 @@
  *  - 두 휴대폰을 연결하면 메시지는 앱 안에서 오가므로 카톡 링크는 처음 연결 때 한 번만 씀
  */
 import { getKakaoKey } from './kakaoMaps';
+import { tr } from '../i18n';
 
 export const isKakaoInApp = (ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : '') => /KAKAOTALK/i.test(ua);
 
@@ -71,9 +72,9 @@ export async function sendKakao(text: string, url: string, buttonTitle: string):
 }
 
 export function shareResultText(r: ShareResult, who = '받을 사람'): string {
-  return r === 'kakao' ? `카톡을 열었어요. ${who}을 골라 주세요`
-    : r === 'share' ? '보낼 곳을 골라 주세요'
-    : r === 'copied' ? '복사했어요. 카톡에 붙여 넣어 주세요'
-    : r === 'cancel' ? '보내지 않았어요'
-    : '보내지 못했어요. 아래 링크를 길게 눌러 복사해 주세요';
+  return r === 'kakao' ? tr('카톡을 열었어요. {who}을 골라 주세요', { who: tr(who) })
+    : r === 'share' ? tr('보낼 곳을 골라 주세요')
+    : r === 'copied' ? tr('복사했어요. 카톡에 붙여 넣어 주세요')
+    : r === 'cancel' ? tr('보내지 않았어요')
+    : tr('보내지 못했어요. 아래 링크를 길게 눌러 복사해 주세요');
 }
