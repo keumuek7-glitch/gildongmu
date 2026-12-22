@@ -1,6 +1,7 @@
 import type { RideLeg, WalkLeg } from '../stateMachine/routeLegBuilder';
 import { getLang, tr } from '../../i18n';
 import { lineName, lineWithColor } from '../../i18n/lines';
+import { stationText } from '../../i18n/stations';
 
 /**
  * 카드에 보이는 글과 TTS로 읽는 말을 한 곳에서 만듭니다(단일 소스).
@@ -47,6 +48,9 @@ export function preprocessForSpeech(text: string): string {
     .trim();
 }
 
+/** 전철 구간의 역 이름에는 (외국어 화면에서) 역번호를 붙여요. 버스 정류장은 그대로 */
+const at = (leg: RideLeg, name: string) => (leg.type === 'SUBWAY_LEG' ? stationText(name, leg.lineKey) : name);
+
 const vm = (title: string, lines: string[], tone: GuidanceViewModel['tone'] = 'normal', speech?: string): GuidanceViewModel => ({
   title,
   lines,
@@ -63,25 +67,25 @@ export function boardingVM(leg: RideLeg): GuidanceViewModel {
   const stops = leg.stations.length - 1;
   const lines: string[] = [];
   if (leg.nextStation) {
-    lines.push(leg.type === 'BUS_LEG' ? tr('{name}에서 타세요', { name: leg.boardName }) : tr("다음 역이 '{name}'인 쪽에서 타세요", { name: leg.nextStation }));
+    lines.push(leg.type === 'BUS_LEG' ? tr('{name}에서 타세요', { name: at(leg, leg.boardName) }) : tr("다음 역이 '{name}'인 쪽에서 타세요", { name: at(leg, leg.nextStation) }));
   }
   if (leg.quickDoor) lines.push(tr('{door}번 문 앞에서 타시면 내릴 때 가까워요', { door: leg.quickDoor }));
-  lines.push(tr('{name}까지 {n}정거장', { name: leg.alightName, n: stops }));
+  lines.push(tr('{name}까지 {n}정거장', { name: at(leg, leg.alightName), n: stops }));
   return vm(tr('{ride}를 타세요', { ride: rideName(leg) }), lines);
 }
 
 export function inTransitVM(leg: RideLeg, remainingStops: number, currentName?: string): GuidanceViewModel {
-  const lines = [tr('{name}에서 내려요', { name: leg.alightName })];
-  if (currentName) lines.push(tr('지금: {name} 근처', { name: currentName }));
-  return vm(tr('{n}정거장 남았어요', { n: remainingStops }), lines, 'normal', tr('{name}까지 {n}정거장 남았어요', { name: leg.alightName, n: remainingStops }));
+  const lines = [tr('{name}에서 내려요', { name: at(leg, leg.alightName) })];
+  if (currentName) lines.push(tr('지금: {name} 근처', { name: at(leg, currentName) }));
+  return vm(tr('{n}정거장 남았어요', { n: remainingStops }), lines, 'normal', tr('{name}까지 {n}정거장 남았어요', { name: at(leg, leg.alightName), n: remainingStops }));
 }
 
 export function stationConfirmedVM(leg: RideLeg, stationName: string, remainingStops: number): GuidanceViewModel {
   return vm(
-    tr('{name}역입니다', { name: stationName }),
-    [tr('{name}까지 {n}정거장 남았어요', { name: leg.alightName, n: remainingStops })],
+    tr('{name}역입니다', { name: at(leg, stationName) }),
+    [tr('{name}까지 {n}정거장 남았어요', { name: at(leg, leg.alightName), n: remainingStops })],
     'normal',
-    tr('{name}입니다. {alight}까지 {n}정거장 남았어요', { name: stationName, alight: leg.alightName, n: remainingStops }),
+    tr('{name}입니다. {alight}까지 {n}정거장 남았어요', { name: at(leg, stationName), alight: at(leg, leg.alightName), n: remainingStops }),
   );
 }
 
@@ -89,32 +93,32 @@ export function preAlightVM(leg: RideLeg): GuidanceViewModel {
   const where = tr(leg.type === 'BUS_LEG' ? '정류장' : '역');
   return vm(
     tr('다음 {where}에서 내리세요', { where }),
-    [tr('내리실 곳: {name}', { name: leg.alightName }), tr('천천히 일어날 준비를 하세요')],
+    [tr('내리실 곳: {name}', { name: at(leg, leg.alightName) }), tr('천천히 일어날 준비를 하세요')],
     'alert',
-    tr('곧 내리실 차례예요. 다음 {where} {name}에서 내리세요', { where, name: leg.alightName }),
+    tr('곧 내리실 차례예요. 다음 {where} {name}에서 내리세요', { where, name: at(leg, leg.alightName) }),
   );
 }
 
 export function driftHoldVM(leg: RideLeg): GuidanceViewModel {
   return vm(
     tr('열차가 평소보다 천천히 가요'),
-    [tr('아직 내리지 마세요'), tr('"{name}" 안내 방송을 들으시면 내리세요', { name: leg.alightName })],
+    [tr('아직 내리지 마세요'), tr('"{name}" 안내 방송을 들으시면 내리세요', { name: at(leg, leg.alightName) })],
     'warning',
-    tr('열차가 평소보다 천천히 가고 있어요. 아직 내리지 마시고, {name} 안내 방송을 들어 주세요', { name: leg.alightName }),
+    tr('열차가 평소보다 천천히 가고 있어요. 아직 내리지 마시고, {name} 안내 방송을 들어 주세요', { name: at(leg, leg.alightName) }),
   );
 }
 
 export function wrongDirectionVM(leg: RideLeg, observed: string): GuidanceViewModel {
   return vm(
     tr('반대로 가는 것 같아요'),
-    [tr('지금 역: {name}', { name: observed }), tr('다음 역에서 내려 건너편 열차를 타시거나'), tr('[길 다시 찾기]를 눌러 주세요')],
+    [tr('지금 역: {name}', { name: at(leg, observed) }), tr('다음 역에서 내려 건너편 열차를 타시거나'), tr('[길 다시 찾기]를 눌러 주세요')],
     'warning',
-    tr('반대 방향으로 가고 있는 것 같아요. 지금 {name}입니다. {alight} 방향이 맞는지 확인해 주세요', { name: observed, alight: leg.alightName }),
+    tr('반대 방향으로 가고 있는 것 같아요. 지금 {name}입니다. {alight} 방향이 맞는지 확인해 주세요', { name: at(leg, observed), alight: at(leg, leg.alightName) }),
   );
 }
 
 export function alightedVM(leg: RideLeg): GuidanceViewModel {
-  const done = tr('{name}에서 내리셨어요', { name: leg.alightName });
+  const done = tr('{name}에서 내리셨어요', { name: at(leg, leg.alightName) });
   return vm(done, [tr('다음 안내로 넘어갈게요')], 'normal', done);
 }
 
@@ -140,7 +144,8 @@ export function walkVM(leg: WalkLeg): GuidanceViewModel {
     lines.push(tr('약 {m}m, 천천히 {n}분', { m: leg.distanceM, n: minutes }));
     return vm(tr('{name}까지 걸어가요', { name: leg.toName ?? tr('목적지') }), lines);
   }
-  const target = leg.nextRide?.boardName ?? leg.toName ?? tr('타는 곳');
+  const ride = leg.nextRide;
+  const target = ride ? at(ride, ride.boardName) : leg.toName ?? tr('타는 곳');
   return vm(tr('{name}까지 걸어가요', { name: target }), [tr('약 {m}m, 천천히 {n}분', { m: leg.distanceM, n: minutes })]);
 }
 

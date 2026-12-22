@@ -9,6 +9,7 @@
  */
 import type { RideLeg } from '../stateMachine/routeLegBuilder';
 import { getLang, tr } from '../../i18n';
+import { stationText } from '../../i18n/stations';
 
 export interface BoardingCheck {
   /** 큰 글씨 한 문장 (질문 또는 지시) */
@@ -67,7 +68,7 @@ function stationLabelShort(name: string): string {
 
 /** 전철 방향 이름: 방면 정보가 있으면 "○○ 방면", 없으면 내릴 곳 기준 "○○ 방향" */
 function subwayDirection(leg: RideLeg): string {
-  return leg.way ? tr('{dir} 방면', { dir: leg.way }) : tr('{dir} 방향', { dir: leg.alightName });
+  return leg.way ? tr('{dir} 방면', { dir: stationText(leg.way, leg.lineKey) }) : tr('{dir} 방향', { dir: stationText(leg.alightName, leg.lineKey) });
 }
 
 /** 왔던 길로 돌아가 그 방면으로 가라는 큰 글씨 한 문장 (전철 1차·2차 공통) */
@@ -81,7 +82,7 @@ function goBackSentence(dir: string): string {
  */
 export function transferCheckFor(nextRide: RideLeg): BoardingCheck {
   const dir = subwayDirection(nextRide);
-  const target = nextRide.alightName;
+  const target = stationText(nextRide.alightName, nextRide.lineKey);
   return {
     question: ko() ? `${josa(q(dir), '으로', '로')} 걸어가고 있나요?` : tr("'{dir}'으로 걸어가고 있나요?", { dir }),
     lookFor: dir,
@@ -104,15 +105,15 @@ export function transferCheckFor(nextRide: RideLeg): BoardingCheck {
  *  - 버스: 다음 정류장을 묻지 않고, 기사님께 "○○ 방향이 맞는지" 물어보라고 안내합니다.
  */
 export function boardingCheckFor(leg: RideLeg): BoardingCheck {
-  const target = leg.alightName;
+  const target = leg.type === 'SUBWAY_LEG' ? stationText(leg.alightName, leg.lineKey) : leg.alightName;
   if (leg.type === 'SUBWAY_LEG') {
     const dir = subwayDirection(leg);
     const next = leg.nextStation && leg.nextStation !== leg.boardName ? leg.nextStation : undefined;
     return {
       question: next
-        ? tr("'{name}' 쪽으로 가는 열차가 맞나요?", { name: stationLabel(next) })
+        ? tr("'{name}' 쪽으로 가는 열차가 맞나요?", { name: stationText(stationLabel(next), leg.lineKey) })
         : ko() ? `${josa(q(dir), '이', '가')} 맞나요?` : tr("'{dir}'이 맞나요?", { dir }),
-      hint: nameHint(next ? stationLabelShort(next) : dir),
+      hint: nameHint(next ? stationText(stationLabelShort(next), leg.lineKey) : dir),
       lookFor: dir,
       yesLabel: tr('네, 맞아요'),
       noLabel: tr('아니오 · 잘 몰라요'),

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { parseGuideTint } from '../core/guardian/familyRelay';
 import { kakaoReason, loadKakao, showRoadview } from '../services/kakaoMaps';
 import { tr } from '../i18n';
+import { replayLabel } from '../i18n/replay';
 
 /** 가족이 보낸 방향 안내 (기존 길동무의 guide 메시지) */
 export interface FamilyGuide {
@@ -78,7 +79,7 @@ export function RoadviewGuide(props: {
         <p
           className="big rv-guide__phrase"
           tabIndex={0}
-          aria-label={tr('{title}. 누르면 다시 읽어 줘요', { title: phrase })}
+          aria-label={replayLabel(phrase)}
           onClick={() => speak(phrase)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speak(phrase); } }}
         >

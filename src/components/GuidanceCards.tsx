@@ -9,6 +9,7 @@ import { DirectionCheck } from './BoardingDirectionCheck';
 import { routeStripStops, stripLineLabel } from '../core/stateMachine/routeStrip';
 import { tr } from '../i18n';
 import { lineName } from '../i18n/lines';
+import { replayLabel } from '../i18n/replay';
 
 export interface SpeechBinding {
   speak: (text: string) => void;
@@ -75,7 +76,7 @@ export function GuidanceBody({ vm, onReplay }: { vm: GuidanceViewModel; onReplay
             onReplay();
           }
         },
-        'aria-label': tr('{title}. 누르면 다시 읽어 줘요', { title: vm.title }),
+        'aria-label': replayLabel(vm.title),
       }
     : {};
   return (
@@ -154,7 +155,7 @@ function ExitNumberCard({ guide, onReplay }: { guide: StationExitGuide; onReplay
     <section
       className="card card--exit card--tap"
       aria-live="polite"
-      aria-label={tr('{title}. 누르면 다시 읽어 줘요', { title: sentence })}
+      aria-label={replayLabel(sentence)}
       tabIndex={0}
       onClick={onReplay}
       onKeyDown={(e) => {
@@ -176,7 +177,7 @@ function ExitChoiceCard(props: SpeechBinding & { leg: WalkLeg; onPick: (kind: 'e
   const replay = useCardAutoSpeech(`${leg.id}:EXITCHOICE`, tr('어느 길로 나갈까요? 엘리베이터, 또는 계단이나 에스컬레이터를 골라 주세요'), props.speak, props.spoken);
   return (
     <div className="stack">
-      <section className="card card--normal card--tap" tabIndex={0} aria-label={tr('{title}. 누르면 다시 읽어 줘요', { title: question })} onClick={replay}>
+      <section className="card card--normal card--tap" tabIndex={0} aria-label={replayLabel(question)} onClick={replay}>
         <h1 className="card__title">{question}</h1>
       </section>
       <button className="btn btn--primary" onClick={() => props.onPick('elevator')}>{tr('🛗 엘리베이터')}</button>

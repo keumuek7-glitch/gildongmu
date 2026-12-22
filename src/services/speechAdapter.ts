@@ -47,7 +47,7 @@ export function createWebSpeechAdapter(): SpeechAdapter {
       if (document.visibilityState === 'visible' && pending) {
         const text = pending;
         pending = null;
-        speakNow(tr('다시 알려 드릴게요. {text}', { text }));
+        speakNow(`다시 알려 드릴게요. ${text}`);
       }
     });
   }
@@ -55,8 +55,10 @@ export function createWebSpeechAdapter(): SpeechAdapter {
   return {
     supported: !!synth,
     speak(text: string) {
+      // 외국어 안내는 소리를 내지 않아요(역 안이 시끄러워 안 들림). 진동과 화면으로만 알려요
+      const silent = getLang() !== 'ko';
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-        pending = text;
+        pending = silent ? null : text;
         try {
           if ('Notification' in window && Notification.permission === 'granted') {
             new Notification(tr('길동무'), { body: text });
@@ -67,7 +69,7 @@ export function createWebSpeechAdapter(): SpeechAdapter {
         navigator.vibrate?.([300, 150, 300]);
         return;
       }
-      speakNow(text);
+      if (!silent) speakNow(text);
     },
     cancel() {
       synth?.cancel();

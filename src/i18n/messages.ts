@@ -105,7 +105,6 @@ export const MESSAGES: Record<string, { ja: string; en: string; zh: string }> = 
   "내리는 역": { ja: "降りる駅", en: "Get off at", zh: "下车站" },
   "다음": { ja: "次", en: "Next", zh: "下一站" },
   "내리는 곳": { ja: "降りる場所", en: "Get off at", zh: "下车站" },
-  "{title}. 누르면 다시 읽어 줘요": { ja: "{title}。押すともう一度読み上げます", en: "{title}. Tap to hear it again", zh: "{title}。点击可重听" },
   "🧭 나침반으로 가기": { ja: "🧭 コンパスで行く", en: "🧭 Use the compass", zh: "🧭 用指南针前往" },
   "다 왔어요": { ja: "着きました", en: "I'm there", zh: "我到了" },
   "{no}번 출구로 나가요": { ja: "{no}番出口から出ます", en: "Leave by Exit {no}", zh: "从{no}号出口出站" },
@@ -197,7 +196,6 @@ export const MESSAGES: Record<string, { ja: string; en: string; zh: string }> = 
   "길 찾기 서버 오류({status})": { ja: "経路検索サーバーエラー（{status}）", en: "Route server error ({status})", zh: "路线服务器错误（{status}）" },
   "오늘은 길 찾기를 모두 썼어요. 내일 다시 찾을 수 있어요. 급하면 가족에게 길을 보내 달라고 해 주세요.": { ja: "本日の経路検索の回数を使い切りました。明日また検索できます。急ぐ場合は家族に経路を送ってもらってください。", en: "You have used all of today's searches. Try again tomorrow, or ask your family to send directions.", zh: "今天的查询次数已用完，明天可再查。如急需请让家人发送路线。" },
   // speech / kakao
-  "다시 알려 드릴게요. {text}": { ja: "もう一度お知らせします。{text}", en: "Once again. {text}", zh: "再提醒一次。{text}" },
   "크롬으로 여는 중": { ja: "Chromeで開いています", en: "Opening in Chrome", zh: "正在用Chrome打开" },
   "안 열리면 오른쪽 위 ⋮ 를 눌러": { ja: "開かない場合は右上の ⋮ を押して", en: "If it doesn't open, tap ⋮ at the top right", zh: "如未打开，请点右上角的 ⋮" },
   "「다른 브라우저로 열기」를 골라요": { ja: "「다른 브라우저로 열기」（他のブラウザで開く）を選んでください", en: "and choose \"다른 브라우저로 열기\" (Open in another browser)", zh: "选择“다른 브라우저로 열기”（用其他浏览器打开）" },

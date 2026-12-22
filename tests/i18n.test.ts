@@ -9,6 +9,7 @@ import type { RideLeg } from '../src/core/stateMachine/routeLegBuilder';
 import { boardingVM, preAlightVM, preprocessForSpeech } from '../src/core/tts/guidanceSpeechBuilder';
 import { setLang, trIn } from '../src/i18n';
 import { MESSAGES } from '../src/i18n/messages';
+import { stationText } from '../src/i18n/stations';
 
 const HANGUL = /[가-힣]/;
 const FOREIGN = ['ja', 'en', 'zh'] as const;
@@ -83,5 +84,15 @@ describe('받는 사람 언어가 담긴 링크', () => {
     const u = new URL(buildGuideLink(app, { g: { lat: 37.5, lng: 127, pan: 0, phrase: '곧장 가요' }, trip: null }, 'zh'));
     expect(u.searchParams.get('lang')).toBe('zh');
     expect(parseGuideLink(u.search)).not.toBeNull();
+  });
+});
+
+describe('외국어 역명', () => {
+  const table = { '1호선|제기동': { code: '125', roman: 'Jegi-dong' } };
+  it('자료에 있는 역만 번호와 로마자를 붙인다', () => {
+    expect(stationText('제기동', '1호선', table)).toBe('제기동');
+    setLang('ja');
+    expect(stationText('제기동역', '수도권 1호선', table)).toBe('제기동역 (125 Jegi-dong)');
+    expect(stationText('강남', '신분당선', table)).toBe('강남');
   });
 });

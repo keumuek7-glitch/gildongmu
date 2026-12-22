@@ -9,6 +9,7 @@
 import type { RideLeg } from './routeLegBuilder';
 import { tr } from '../../i18n';
 import { lineName } from '../../i18n/lines';
+import { stationText } from '../../i18n/stations';
 
 export interface StripStop {
   role: 'board' | 'next' | 'alight';
@@ -46,7 +47,8 @@ export function routeStripStops(leg: RideLeg): StripStop[] {
   ];
   const stops: StripStop[] = [];
   for (const [role, raw] of picks) {
-    const name = plainName(raw);
+    const plain = plainName(raw);
+    const name = plain && leg.type === 'SUBWAY_LEG' ? stationText(plain, leg.lineKey) : plain;
     if (!name) continue;
     const last = stops[stops.length - 1];
     if (last && last.name === name) {
