@@ -187,6 +187,11 @@ export const MESSAGES: Record<string, { ja: string; en: string; zh: string }> = 
   "로드뷰를 여는 중 오류가 났어요": { ja: "ロードビューを開く際にエラーが起きました", en: "Error opening road view", zh: "打开街景时出错" },
   "로드뷰를 불러오지 못했어요": { ja: "ロードビューを読み込めませんでした", en: "Road view did not load", zh: "无法加载街景" },
   // errors
+  "{reason}. 휴대폰 위치를 켜고 다시 눌러 주세요.": { ja: "{reason}。スマホの位置情報をオンにして、もう一度押してください。", en: "{reason}. Turn on your phone's location and try again.", zh: "{reason}。请开启手机定位后再试一次。" },
+  "이 기기에서 위치 기능을 쓸 수 없어요": { ja: "この端末では位置情報を使えません", en: "Location is not available on this device", zh: "此设备无法使用定位" },
+  "위치 확인이 오래 걸려요": { ja: "現在地の確認に時間がかかっています", en: "Finding your location is taking too long", zh: "定位耗时过长" },
+  "위치 권한이 꺼져 있어요": { ja: "位置情報の許可がオフになっています", en: "Location permission is off", zh: "定位权限已关闭" },
+  "위치를 찾지 못했어요": { ja: "現在地が分かりません", en: "Your location could not be found", zh: "无法获取您的位置" },
   "이 곳은 아직 길을 찾아 드릴 수 없어요. 길을 보내 준 분이나 역무원에게 물어봐 주세요.": { ja: "この場所はまだ経路をご案内できません。道案内を送ってくれた人か駅員に聞いてください。", en: "We cannot find a route to this place yet. Please ask the person who sent you the link, or station staff.", zh: "暂时无法为您查找到这里的路线。请询问给您发送链接的人或车站工作人员。" },
   "길 찾기가 오래 걸리고 있어요. 잠시 후 다시 눌러 주세요.": { ja: "経路検索に時間がかかっています。少し後でもう一度押してください。", en: "The search is taking too long. Please try again shortly.", zh: "查找路线耗时过长，请稍后再试。" },
   "인터넷 연결을 확인해 주세요.": { ja: "インターネット接続を確認してください。", en: "Check your internet connection.", zh: "请检查网络连接。" },

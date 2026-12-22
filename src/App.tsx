@@ -25,7 +25,7 @@ import { getLang, LANGS, parseLang, setLang, tr, trIn, type Lang } from './i18n'
 import { RouteApiError } from './services/routeApiClient';
 import { routeService } from './services/routeServiceInstance';
 import { createWebSpeechAdapter, vibrate } from './services/speechAdapter';
-import { getCurrentLocation, FALLBACK_LOCATION } from './utils/currentLocationHelper';
+import { getCurrentLocation, usableOrigin, FALLBACK_LOCATION } from './utils/currentLocationHelper';
 import { loadPersistedSession, usePersistedMultiLegSession } from './hooks/usePersistedMultiLegSession';
 import {
   buildGuideLink,
@@ -285,6 +285,10 @@ export default function App() {
       setDest(target);
       try {
         const loc = await getCurrentLocation();
+        // 위치를 못 잡았으면 다른 곳에서 출발하는 길을 보여 주지 않아요
+        if (!usableOrigin(loc, gdStore.get<boolean>('testMode', false))) {
+          throw new RouteApiError('NO_LOCATION', tr('{reason}. 휴대폰 위치를 켜고 다시 눌러 주세요.', { reason: tr(loc.reason ?? '위치를 찾지 못했어요') }));
+        }
         setOriginLabel(loc.source === 'GPS' ? '현재 위치' : `${FALLBACK_LOCATION.name} · ${loc.reason}`);
         const { routes: candidates } = await routeService.getRoutes({ sx: loc.x, sy: loc.y, ex: target.x, ey: target.y });
         const classified = classifyRoutes(candidates);
@@ -293,7 +297,9 @@ export default function App() {
         setScreen('CHOICE');
       } catch (e) {
         setError(e instanceof RouteApiError ? e.message : '길 찾기 중 문제가 생겼어요.');
-        setScreen('HOME');
+        // 안내 중에 '길 다시 찾기'가 실패하면(지하에서 위치를 못 잡는 때가 많아요) 안내 화면에 그대로 둬요
+        const s = sessionRef.current;
+        setScreen(s && !s.finished ? 'GUIDE' : 'HOME');
       } finally {
         setLoading(false);
       }
@@ -737,6 +743,9 @@ export default function App() {
   } else if (screen === 'GUIDE' && session) {
     view = (
       <>
+        {/* 화면 아래로 밀리지 않게 안내 위에 보여 줘요 */}
+        {loading && <p className="status" role="status">{tr('길을 다시 찾고 있어요…')}</p>}
+        {error && <p className="status status--error" role="alert" ref={(el) => el?.scrollIntoView({ block: 'center' })}>{tr(error)}</p>}
         <ActiveGuideScreen
           session={session}
           binding={binding}
@@ -748,8 +757,6 @@ export default function App() {
           onBack={() => void quitGuide()}
           onCompass={setCompassTarget}
         />
-        {loading && <p className="status" role="status">{tr('길을 다시 찾고 있어요…')}</p>}
-        {error && <p className="status status--error" role="alert">{tr(error)}</p>}
       </>
     );
   } else {
