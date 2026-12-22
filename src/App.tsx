@@ -673,6 +673,7 @@ export default function App() {
     view = (
       <MissedStopRecoveryBanner
         warning={warning}
+        line={curLeg && isRideLeg(curLeg) && curLeg.type === 'SUBWAY_LEG' ? curLeg.lineKey : undefined}
         onReroute={reroute}
         onDismiss={() => setWarning({ kind: 'NONE' })}
       />

@@ -302,3 +302,10 @@ button.chip.chip--on { background: var(--primary); color: var(--primary-fg); bor
 .lang-pick { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 1.1rem; }
 .lang-pick select { font-size: 1.1rem; padding: 6px 8px; border-radius: 8px; }
 .field select { font-size: 1.2rem; padding: 12px; border-radius: 10px; }
+/* 외국어 화면: 역번호·로마자가 붙어도 화면 밖으로 넘치지 않게 */
+.route-strip__stops { grid-template-columns: auto minmax(0, 1fr); }
+.route-strip__stop { min-width: 0; overflow-wrap: anywhere; }
+.route-strip__sub { display: block; font-size: 0.6em; line-height: 1.2; }
+.card__title { overflow-wrap: anywhere; }
+/* 외국어 문장은 길어서 큰 제목을 조금 줄여요 (로마자 단어가 중간에서 끊기지 않게) */
+html:not([lang='ko']) .card__title { font-size: 36px; }

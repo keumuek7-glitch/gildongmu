@@ -89,6 +89,12 @@ describe('받는 사람 언어가 담긴 링크', () => {
 
 describe('외국어 역명', () => {
   const table = { '1호선|제기동': { code: '125', roman: 'Jegi-dong' } };
+  it('공식 자료의 안내판 역번호를 쓴다 (내부 코드 아님)', () => {
+    setLang('en');
+    expect(stationText('제기동', '1호선')).toBe('제기동 (125 Jegi-dong)');
+    expect(stationText('청량리(서울시립대입구)', '수도권 1호선')).toContain('124 Cheongnyangni');
+    expect(stationText('혜화', '4호선')).toBe('혜화 (420 Hyehwa)');
+  });
   it('자료에 있는 역만 번호와 로마자를 붙인다', () => {
     expect(stationText('제기동', '1호선', table)).toBe('제기동');
     setLang('ja');

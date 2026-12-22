@@ -29,6 +29,12 @@ export function LineBanner({ visual, label }: { visual: LineVisual; label?: stri
   );
 }
 
+/** 외국어 화면의 "이름 (번호 로마자)"는 큰 이름 아래 작은 줄로 나눠 보여 줘요 */
+function StopName({ name }: { name: string }) {
+  const m = name.match(/^(.+) \((\d[^ ]* .+|[A-Z]+\d+ .+)\)$/);
+  return m ? <>{m[1]}<small className="route-strip__sub">{m[2]}</small></> : <>{name}</>;
+}
+
 /**
  * 큰 노선 띠: 화면 아래쪽에 노선 색으로 크게 노선 이름, 그 아래 [타는 곳 / 다음 / 내리는 곳]을 위에서 아래로.
  * 가로 화살표(➡)는 쓰지 않아요. 열차가 들어오는 쪽이 서 있는 자리마다 달라서 폰의 화살표와 어긋날 수 있어서예요.
@@ -49,7 +55,7 @@ export function RouteStrip({ leg, compact }: { leg: RideLeg; compact?: boolean }
         {stops.map((s) => (
           <Fragment key={s.role}>
             <dt className="route-strip__label">{s.label}</dt>
-            <dd className="route-strip__stop">{s.name}</dd>
+            <dd className="route-strip__stop"><StopName name={s.name} /></dd>
           </Fragment>
         ))}
       </dl>

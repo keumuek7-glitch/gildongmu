@@ -16,6 +16,7 @@ import {
   type SpeechBinding,
 } from '../components/GuidanceCards';
 import { tr } from '../i18n';
+import { stationText } from '../i18n/stations';
 
 function RideView(props: {
   leg: RideLeg;
@@ -92,7 +93,10 @@ export function ActiveGuideScreen(props: {
     );
   } else if (leg.type === 'TRANSFER_WALK_LEG') {
     const Card = leg.walkKind === 'TRANSFER' ? TransferGuidanceCard : leg.walkKind === 'EXIT' ? ExitGuidanceCard : AccessWalkCard;
-    const target = leg.target;
+    // 첫 탑승역으로 가는 나침반 제목에도 (외국어 화면에서) 역번호·로마자를 붙여요
+    const target = leg.target && leg.walkKind === 'ACCESS' && leg.nextRide?.type === 'SUBWAY_LEG'
+      ? { ...leg.target, name: stationText(leg.target.name, leg.nextRide.lineKey) }
+      : leg.target;
     body = (
       <div className="stack stack--fill">
         <Card
