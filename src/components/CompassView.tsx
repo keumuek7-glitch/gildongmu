@@ -4,6 +4,8 @@ import { useCompassSensors } from '../hooks/useCompassSensors';
 import { vibrate } from '../services/speechAdapter';
 import { isInsecurePage, PermissionHelpBox } from './PermissionHelpBox';
 import { tr } from '../i18n';
+import { plainText } from '../i18n/stations';
+import { Rich } from './Rich';
 
 export interface CompassTarget extends LatLng {
   name: string;
@@ -64,7 +66,7 @@ export function CompassView(props: {
   useEffect(() => {
     if (spoke.current || !props.speak) return;
     spoke.current = true;
-    props.speak(tr('{name} 쪽으로 화살표를 따라가요', { name: props.target.name }));
+    props.speak(tr('{name} 쪽으로 화살표를 따라가요', { name: plainText(props.target.name) }));
   }, [props]);
 
   const cx = 175;
@@ -80,7 +82,7 @@ export function CompassView(props: {
         <button className="btn btn--ghost compass__back" onClick={props.onClose}>{tr('← 뒤로')}</button>
       )}
       <div className="compass__top">
-        <div className="compass__dest">🚩 {props.target.name}</div>
+        <div className="compass__dest">🚩 <Rich text={props.target.name} /></div>
         <NorthDial heading={s.heading} />
       </div>
       <svg className="compass__svg" viewBox="0 0 350 440" role="img" aria-label={tr('목적지 방향')}>

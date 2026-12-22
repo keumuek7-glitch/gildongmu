@@ -1,3 +1,6 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Rich } from '../src/components/Rich';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -9,7 +12,7 @@ import type { RideLeg } from '../src/core/stateMachine/routeLegBuilder';
 import { boardingVM, preAlightVM, preprocessForSpeech } from '../src/core/tts/guidanceSpeechBuilder';
 import { setLang, trIn } from '../src/i18n';
 import { MESSAGES } from '../src/i18n/messages';
-import { stationText } from '../src/i18n/stations';
+import { plainText, stationText } from '../src/i18n/stations';
 
 const HANGUL = /[가-힣]/;
 const FOREIGN = ['ja', 'en', 'zh'] as const;
@@ -91,14 +94,24 @@ describe('외국어 역명', () => {
   const table = { '1호선|제기동': { code: '125', roman: 'Jegi-dong' } };
   it('공식 자료의 안내판 역번호를 쓴다 (내부 코드 아님)', () => {
     setLang('en');
-    expect(stationText('제기동', '1호선')).toBe('제기동 (125 Jegi-dong)');
-    expect(stationText('청량리(서울시립대입구)', '수도권 1호선')).toContain('124 Cheongnyangni');
-    expect(stationText('혜화', '4호선')).toBe('혜화 (420 Hyehwa)');
+    expect(stationText('제기동', '1호선')).toBe('⟦125|1호선⟧제기동 (Jegi-dong)');
+    expect(stationText('청량리(서울시립대입구)', '수도권 1호선')).toContain('⟦124|1호선⟧청량리');
+    expect(stationText('혜화', '4호선')).toBe('⟦420|4호선⟧혜화 (Hyehwa)');
   });
   it('자료에 있는 역만 번호와 로마자를 붙인다', () => {
     expect(stationText('제기동', '1호선', table)).toBe('제기동');
     setLang('ja');
-    expect(stationText('제기동역', '수도권 1호선', table)).toBe('제기동역 (125 Jegi-dong)');
+    expect(stationText('제기동역', '수도권 1호선', table)).toBe('⟦125|1호선⟧제기동역 (Jegi-dong)');
     expect(stationText('강남', '신분당선', table)).toBe('강남');
+  });
+});
+
+describe('동그라미 역번호', () => {
+  it('화면에서는 노선 색 동그라미가 역명 앞에 오고, 읽는 글에는 번호만 남는다', () => {
+    const t = '⟦125|1호선⟧제기동 (Jegi-dong)';
+    const html = renderToStaticMarkup(createElement(Rich, { text: t }));
+    expect(html).toMatch(/<span class="st-no" style="border-color:#0052A4">125<\/span>제기동/);
+    expect(html).not.toContain('⟦');
+    expect(plainText(t)).toBe('125 제기동 (Jegi-dong)');
   });
 });

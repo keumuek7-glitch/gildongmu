@@ -7,9 +7,11 @@ import type { LineVisual } from '../core/metadata/subwayLineVisuals';
 import { transferCheckFor } from '../core/safety/directionCheck';
 import { DirectionCheck } from './BoardingDirectionCheck';
 import { routeStripStops, stripLineLabel } from '../core/stateMachine/routeStrip';
-import { tr } from '../i18n';
 import { lineName } from '../i18n/lines';
 import { replayLabel } from '../i18n/replay';
+import { getLang, tr } from '../i18n';
+import { plainText } from '../i18n/stations';
+import { Rich } from './Rich';
 
 export interface SpeechBinding {
   speak: (text: string) => void;
@@ -29,10 +31,11 @@ export function LineBanner({ visual, label }: { visual: LineVisual; label?: stri
   );
 }
 
-/** 외국어 화면의 "이름 (번호 로마자)"는 큰 이름 아래 작은 줄로 나눠 보여 줘요 */
+/** 외국어 화면의 "번호 이름 (로마자)"는 로마자를 작은 줄로 나눠 보여 줘요 */
 function StopName({ name }: { name: string }) {
-  const m = name.match(/^(.+) \((\d[^ ]* .+|[A-Z]+\d+ .+)\)$/);
-  return m ? <>{m[1]}<small className="route-strip__sub">{m[2]}</small></> : <>{name}</>;
+  const i = getLang() === 'ko' ? -1 : name.indexOf(' (');
+  if (i < 0) return <Rich text={name} />;
+  return <><Rich text={name.slice(0, i)} /><small className="route-strip__sub">{name.slice(i + 2, -1)}</small></>;
 }
 
 /**
@@ -48,7 +51,7 @@ export function RouteStrip({ leg, compact }: { leg: RideLeg; compact?: boolean }
     <section
       className={`route-strip${compact ? ' route-strip--compact' : ''}`}
       style={{ background: leg.visual.bgHex, color: leg.visual.textHex }}
-      aria-label={`${line}: ${stops.map((s) => `${s.label} ${s.name}`).join(', ')}`}
+      aria-label={plainText(`${line}: ${stops.map((s) => `${s.label} ${s.name}`).join(', ')}`)}
     >
       <p className="route-strip__line">{line}</p>
       <dl className="route-strip__stops">
@@ -87,7 +90,7 @@ export function GuidanceBody({ vm, onReplay }: { vm: GuidanceViewModel; onReplay
     : {};
   return (
     <section className={`card card--${vm.tone} ${onReplay ? 'card--tap' : ''}`} aria-live="polite" {...press}>
-      <h1 className="card__title">{vm.title}</h1>
+      <h1 className="card__title"><Rich text={vm.title} /></h1>
     </section>
   );
 }

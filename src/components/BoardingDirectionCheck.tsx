@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { RideLeg } from '../core/stateMachine/routeLegBuilder';
 import { boardingCheckFor, type BoardingCheck } from '../core/safety/directionCheck';
 import { tr } from '../i18n';
+import { plainText } from '../i18n/stations';
+import { Rich } from './Rich';
 
 type Step = 'ASK' | 'OK' | 'WRONG';
 
@@ -29,7 +31,7 @@ export function DirectionCheck(props: {
     return (
       <div className="stack">
         <div className="card card--warning" role="alert">
-          <p className="card__title">⛔ {c.wrongTitle}</p>
+          <p className="card__title">⛔ <Rich text={c.wrongTitle} /></p>
         </div>
         <button className="btn btn--primary" onClick={() => { setStep('ASK'); speak(askSpeech(c)); }}>{tr('다시 확인하기')}</button>
       </div>
@@ -39,7 +41,7 @@ export function DirectionCheck(props: {
   if (step === 'OK' && props.confirmLabel) {
     return (
       <div className="stack">
-        <p className="check-result check-result--ok">✅ {c.okText}</p>
+        <p className="check-result check-result--ok">✅ <Rich text={c.okText} /></p>
         <button className="btn btn--primary" onClick={props.onConfirm}>{props.confirmLabel}</button>
         <button className="btn btn--secondary" onClick={() => setStep('ASK')}>{tr('다시 확인하기')}</button>
       </div>
@@ -48,9 +50,9 @@ export function DirectionCheck(props: {
 
   return (
     <div className="stack">
-      <div className={`card card--alert direction-check${c.question.length > 30 ? ' direction-check--long' : ''}`}>
-        <p className="card__title">{c.question}</p>
-        {c.hint && <p className="direction-check__hint">{c.hint}</p>}
+      <div className={`card card--alert direction-check${plainText(c.question).length > 30 ? ' direction-check--long' : ''}`}>
+        <p className="card__title"><Rich text={c.question} /></p>
+        {c.hint && <p className="direction-check__hint"><Rich text={c.hint} /></p>}
       </div>
       <button
         className="btn btn--primary"

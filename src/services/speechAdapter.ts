@@ -1,5 +1,6 @@
 import { preprocessForSpeech } from '../core/tts/guidanceSpeechBuilder';
 import { getLang, LOCALE, tr } from '../i18n';
+import { plainText } from '../i18n/stations';
 
 /**
  * 음성 출력 어댑터. 기본은 Web Speech API (ko-KR, rate 0.88).
@@ -61,7 +62,7 @@ export function createWebSpeechAdapter(): SpeechAdapter {
         pending = silent ? null : text;
         try {
           if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(tr('길동무'), { body: text });
+            new Notification(tr('길동무'), { body: plainText(text) });
           }
         } catch {
           /* 일부 브라우저는 페이지에서 Notification 생성 불가 */

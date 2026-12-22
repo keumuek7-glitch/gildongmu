@@ -20,6 +20,7 @@ import {
 } from './core/stateMachine/multiLegManager';
 import { reconcileSession, type ReconcileResult, type ReconcileWarning } from './core/stateMachine/sessionTimeReconciler';
 import { decodeGuardianLink, encodeGuardianLink } from './core/guardian/guardianLinkCodec';
+import { plainText } from './i18n/stations';
 import { getLang, LANGS, parseLang, setLang, tr, trIn, type Lang } from './i18n';
 import { RouteApiError } from './services/routeApiClient';
 import { routeService } from './services/routeServiceInstance';
@@ -693,7 +694,7 @@ export default function App() {
           if (screen === 'GUIDE' && sessionRef.current && !sessionRef.current.finished) {
             dispatch({ type: 'WALK_DONE', now: now() });
           } else if (role === 'elder') {
-            relay.send('arrived', { name: compassTarget.name });
+            relay.send('arrived', { name: plainText(compassTarget.name) });
             setNotice('도착했어요');
           }
         }}
