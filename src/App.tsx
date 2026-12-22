@@ -21,7 +21,7 @@ import {
 import { reconcileSession, type ReconcileResult, type ReconcileWarning } from './core/stateMachine/sessionTimeReconciler';
 import { decodeGuardianLink, encodeGuardianLink } from './core/guardian/guardianLinkCodec';
 import { plainText } from './i18n/stations';
-import { getLang, LANGS, parseLang, setLang, tr, trIn, type Lang } from './i18n';
+import { getLang, parseLang, setLang, tr, trIn, type Lang } from './i18n';
 import { RouteApiError } from './services/routeApiClient';
 import { routeService } from './services/routeServiceInstance';
 import { createWebSpeechAdapter, vibrate } from './services/speechAdapter';
@@ -52,6 +52,7 @@ import { useBusProximityAlert } from './hooks/useBusProximityAlert';
 import { BusAlightBanner } from './components/BusAlightBanner';
 import { sanitizeNearM, type AlightAlert } from './core/navigation/proximityAlight';
 import { josa } from './core/safety/directionCheck';
+import { LangPicker } from './components/LangPicker';
 
 type Screen = 'HOME' | 'PLACE' | 'CHOICE' | 'GUIDE';
 interface Dest { name: string; x: number; y: number }
@@ -118,7 +119,9 @@ export default function App() {
   // 받는 사람 언어는 길 안내를 받는 화면에만 씀. 가족 화면은 한국어 그대로.
   const [lang, setLangState] = useState<Lang>(() => parseLang(gdStore.get<string | null>('lang', null)) ?? 'ko');
   const showLang = gdStore.get<string | null>('lang', null) !== null;
-  const uiLang: Lang = role === 'child' ? 'ko' : lang;
+  // 가족 화면의 언어는 따로 저장해요(받은 링크를 시험해 봐도 가족 화면 언어는 안 바뀌게)
+  const [familyLang, setFamilyLang] = useState<Lang>(() => parseLang(gdStore.get<string | null>('familyLang', null)) ?? 'ko');
+  const uiLang: Lang = role === 'child' ? familyLang : lang;
   setLang(uiLang);
   useEffect(() => {
     document.documentElement.lang = uiLang;
@@ -127,6 +130,14 @@ export default function App() {
     gdStore.set('lang', l);
     setLangState(l);
   }, []);
+  /** 화면에서 언어를 고름: 역할을 고르기 전이면 두 쪽 모두 */
+  const pickLang = useCallback((l: Lang) => {
+    if (role !== 'child') changeLang(l);
+    if (role !== 'elder') {
+      gdStore.set('familyLang', l);
+      setFamilyLang(l);
+    }
+  }, [role, changeLang]);
   const [relayState, setRelayState] = useState<RelayState>('off');
   const [paired, setPaired] = useState(() => relay.isPaired());
   const [relayDest, setRelayDest] = useState(() => relayTripDest(relay.last('trip')));
@@ -530,7 +541,7 @@ export default function App() {
     return buildPairLink(window.location.href, room, 'elder');
   };
 
-  if (!role) return <div className="app"><RoleSelectScreen onPick={pickRole} /></div>;
+  if (!role) return <div className="app"><RoleSelectScreen onPick={pickRole} lang={uiLang} onChangeLang={pickLang} /></div>;
 
   const sos = role === 'elder' ? (
     <SosButton
@@ -547,6 +558,8 @@ export default function App() {
       <div className={role === 'elder' ? 'app app--elder' : 'app'}>
         {sos}
         <SettingsScreen
+          lang={uiLang}
+          onChangeLang={pickLang}
           role={role}
           paired={paired}
           relayState={relayState}
@@ -593,7 +606,7 @@ export default function App() {
           elderLoc={elderLoc}
           onOpenSettings={() => setSettingsOpen(true)}
           trip={familyTrip}
-          news={notice}
+          news={notice && tr(notice)}
           paired={paired}
           onSendLink={async (to, how) => {
             const d = familyTrip?.dest;
@@ -603,14 +616,14 @@ export default function App() {
             if (how === 'copy') {
               try {
                 await navigator.clipboard.writeText(`${text}\n${url}`);
-                setNotice('링크를 복사했어요. 보낼 곳에 붙여 넣어 주세요');
+                setNotice(tr('링크를 복사했어요. 보낼 곳에 붙여 넣어 주세요'));
               } catch {
-                setNotice(`복사하지 못했어요. 이 링크를 길게 눌러 복사해 주세요: ${url}`);
+                setNotice(tr('복사하지 못했어요. 이 링크를 길게 눌러 복사해 주세요: {url}', { url }));
               }
               return;
             }
             const r = await sendKakao(text, url, trIn(to, '길 보기'));
-            setNotice(r === 'fail' ? `보내지 못했어요. 이 링크를 복사해 보내 주세요: ${url}` : shareResultText(r));
+            setNotice(r === 'fail' ? tr('보내지 못했어요. 이 링크를 복사해 보내 주세요: {url}', { url }) : shareResultText(r));
           }}
           onSendTrip={(t) => {
             relay.send('trip', t);
@@ -639,7 +652,7 @@ export default function App() {
               ? `어르신께 길 안내: ${g.phrase}\n「길 보기」나 링크를 누르면 로드뷰와 방향이 떠요`
               : `${trIn(to, '길 안내를 보내요. 아래 링크를 눌러 주세요')}\n${trIn(to, g.phrase)}`;
             const r = await sendKakao(text, url, trIn(to, '길 보기'));
-            setNotice(r === 'fail' ? `보내지 못했어요. 이 링크를 복사해 보내 주세요: ${url}` : shareResultText(r));
+            setNotice(r === 'fail' ? tr('보내지 못했어요. 이 링크를 복사해 보내 주세요: {url}', { url }) : shareResultText(r));
           }}
         />
       </div>
@@ -769,14 +782,7 @@ export default function App() {
         loading={loading || placeBusy}
         loadingText={tr(placeBusy ? '장소를 찾고 있어요…' : '길을 찾고 있어요…')}
         error={error && tr(error)}
-        languagePicker={showLang ? (
-          <label className="lang-pick">
-            <span aria-hidden="true">🌐</span>
-            <select aria-label={tr('언어')} value={lang} onChange={(e) => changeLang(parseLang(e.target.value) ?? 'ko')}>
-              {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-            </select>
-          </label>
-        ) : undefined}
+        languagePicker={showLang ? <LangPicker value={lang} onChange={changeLang} /> : undefined}
         onSubmit={(t) => void submitDestination(t, homeDestination)}
         onResume={() => {
           if (!pendingRestore?.state) return;

@@ -7,6 +7,7 @@ import { BackButton } from '../components/BackButton';
 import { useBackClose } from '../hooks/useBackClose';
 import { LANGS, parseLang, type Lang } from '../i18n';
 import { gdStore } from '../services/familyRelayClient';
+import { getLang, LOCALE, tr } from '../i18n';
 
 export interface ElderLoc {
   lat: number;
@@ -24,7 +25,7 @@ export interface GuideToSend {
   t: number;
 }
 
-const fmtTime = (t: number) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+const fmtTime = (t: number) => new Date(t).toLocaleTimeString(LOCALE[getLang()], { hour: '2-digit', minute: '2-digit' });
 
 /** 목적지가 늘 위로 오게 돌린 약도 */
 function FamilyMap({ elder, dest }: { elder: ElderLoc; dest: LatLngPlace | null }) {
@@ -32,9 +33,9 @@ function FamilyMap({ elder, dest }: { elder: ElderLoc; dest: LatLngPlace | null 
   const { W, H } = L;
   const e = L.elder;
   return (
-    <svg className="family-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="어르신 위치 약도">
+    <svg className="family-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr('어르신 위치 약도')}>
       {!L.dest && (
-        <text x={W / 2} y={34} textAnchor="middle" fontSize="17" fontWeight="700" fill="#555">도착지를 넣으면 방향이 보여요</text>
+        <text x={W / 2} y={34} textAnchor="middle" fontSize="17" fontWeight="700" fill="#555">{tr('도착지를 넣으면 방향이 보여요')}</text>
       )}
       {L.headingRotate != null && L.dest && (
         <path
@@ -56,13 +57,13 @@ function FamilyMap({ elder, dest }: { elder: ElderLoc; dest: LatLngPlace | null 
           <g opacity="0.7" transform={`rotate(${L.northRotate.toFixed(1)} ${W - 30} 30)`}>
             <circle cx={W - 30} cy={30} r={18} fill="#fff" stroke="#bbb" />
             <path d={`M${W - 30} 30 L ${W - 30} 17`} stroke="#777" strokeWidth="3" strokeLinecap="round" />
-            <text x={W - 30} y={9} fontSize="13" fontWeight="700" fill="#777" textAnchor="middle">북</text>
+            <text x={W - 30} y={9} fontSize="13" fontWeight="700" fill="#777" textAnchor="middle">{tr('북')}</text>
           </g>
         </>
       )}
       <circle cx={e.x} cy={e.y} r={16} fill="#1546C8" stroke="#fff" strokeWidth="5" />
       <rect x={e.x - 40} y={e.y + 20} width={80} height={26} rx={8} fill="#111" />
-      <text x={e.x} y={e.y + 39} textAnchor="middle" fill="#fff" fontSize="16" fontWeight="700">어르신</text>
+      <text x={e.x} y={e.y + 39} textAnchor="middle" fill="#fff" fontSize="16" fontWeight="700">{tr('어르신')}</text>
     </svg>
   );
 }
@@ -84,32 +85,32 @@ export function DirectionSender(props: { elder: ElderLoc; dest: LatLngPlace | nu
   return (
     <div className="card">
       <BackButton onClick={props.onClose} />
-      <p className="card__title">가야 할 쪽을 골라 주세요</p>
-      <svg className="dial" viewBox="0 0 200 200" role="img" aria-label={`${dirName(pan)}쪽 ${pan}도`}>
+      <p className="card__title">{tr('가야 할 쪽을 골라 주세요')}</p>
+      <svg className="dial" viewBox="0 0 200 200" role="img" aria-label={tr('{dir}쪽 {deg}°', { dir: tr(dirName(pan)), deg: pan })}>
         <circle cx="100" cy="100" r="88" fill="none" stroke="#bbb" strokeWidth="4" />
         {DIR8.filter((_, i) => i % 2 === 0).map((n, i) => {
           const a = (i * 90 * Math.PI) / 180;
-          return <text key={n} x={100 + 74 * Math.sin(a)} y={100 - 74 * Math.cos(a) + 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#777">{n}</text>;
+          return <text key={n} x={100 + 74 * Math.sin(a)} y={100 - 74 * Math.cos(a) + 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#777">{tr(n)}</text>;
         })}
         <g transform={`rotate(${pan} 100 100)`}>
           <path d="M100 160 L 100 40" stroke={arrowColor} strokeWidth="10" strokeLinecap="round" />
           <path d="M80 62 L 100 34 L 120 62" stroke={arrowColor} strokeWidth="10" strokeLinecap="round" fill="none" />
         </g>
       </svg>
-      <p className="hint">{dirName(pan)}쪽 {pan}°</p>
+      <p className="hint">{tr('{dir}쪽 {deg}°', { dir: tr(dirName(pan)), deg: pan })}</p>
       <div className="direction-check__answers">
-        <button className={tintBtn('left')} onClick={() => { setPan(norm360(pan - 15)); setTint('left'); }}>왼쪽</button>
-        <button className={tintBtn('dest')} onClick={() => { setPan(destPan()); setTint('dest'); }}>목적지 쪽</button>
-        <button className={tintBtn('right')} onClick={() => { setPan(norm360(pan + 15)); setTint('right'); }}>오른쪽</button>
+        <button className={tintBtn('left')} onClick={() => { setPan(norm360(pan - 15)); setTint('left'); }}>{tr('왼쪽')}</button>
+        <button className={tintBtn('dest')} onClick={() => { setPan(destPan()); setTint('dest'); }}>{tr('목적지 쪽')}</button>
+        <button className={tintBtn('right')} onClick={() => { setPan(norm360(pan + 15)); setTint('right'); }}>{tr('오른쪽')}</button>
       </div>
-      <p className="card__title">한 마디 고르기</p>
+      <p className="card__title">{tr('한 마디 고르기')}</p>
       <div className="phrase-grid">
         {PHRASES.map((p) => (
-          <button key={p} className={`chip ${!custom.trim() && phrase === p ? 'chip--on' : ''}`} onClick={() => { setPhrase(p); setCustom(''); }}>{p}</button>
+          <button key={p} className={`chip ${!custom.trim() && phrase === p ? 'chip--on' : ''}`} onClick={() => { setPhrase(p); setCustom(''); }}>{tr(p)}</button>
         ))}
       </div>
       <label className="field">
-        <span>직접 쓰기 ({PHRASE_MAX}자까지)</span>
+        <span>{tr('직접 쓰기 ({n}자까지)', { n: PHRASE_MAX })}</span>
         <input maxLength={PHRASE_MAX} value={custom} onChange={(e) => setCustom(e.target.value)} />
       </label>
       <button
@@ -118,7 +119,7 @@ export function DirectionSender(props: { elder: ElderLoc; dest: LatLngPlace | nu
           props.onSend({ lat: +props.elder.lat.toFixed(6), lng: +props.elder.lng.toFixed(6), pan: Math.round(pan), phrase: finalPhrase, tint, t: Date.now() })
         }
       >
-        “{finalPhrase}” 보내기
+        {tr('“{phrase}” 보내기', { phrase: tr(finalPhrase) })}
       </button>
     </div>
   );
@@ -164,16 +165,16 @@ export function FamilyScreen(props: {
   const search = async () => {
     const text = q.trim();
     if (!text) return;
-    setSearchNote('찾는 중');
+    setSearchNote(tr('찾는 중'));
     try { await loadKakao(); } catch { /* 아래에서 이유 */ }
     const list = await searchPlaces(text);
     if (list === null) {
       setResults(null);
-      setSearchNote(getKakaoKey() ? kakaoReason() : '장소 찾기는 카카오 키를 넣으면 돼요 (오른쪽 위 설정)');
+      setSearchNote(tr(getKakaoKey() ? kakaoReason() : '장소 찾기는 카카오 키를 넣으면 돼요 (오른쪽 위 설정)'));
       return;
     }
     setResults(list);
-    setSearchNote(list.length ? '' : '찾는 곳이 없어요');
+    setSearchNote(list.length ? '' : tr('찾는 곳이 없어요'));
   };
 
   const pick = (p: LatLngPlace) => {
@@ -190,20 +191,20 @@ export function FamilyScreen(props: {
     <main className="screen">
       <header className="screen__header">
         <div className="topbar">
-          <h1 className="topbar__title">어르신 지금 위치</h1>
-          <button className="gear-btn" onClick={props.onOpenSettings} aria-label="설정">
-            <span aria-hidden="true">⚙</span> 설정
+          <h1 className="topbar__title">{tr('어르신 지금 위치')}</h1>
+          <button className="gear-btn" onClick={props.onOpenSettings} aria-label={tr('설정')}>
+            <span aria-hidden="true">⚙</span> {tr('설정')}
           </button>
         </div>
         <p className={`muted ${stale ? 'warn' : ''}`}>
-          {loc ? `${fmtTime(loc.t)} 받음${stale ? ' (오래됨)' : ''}` : '아직 위치를 못 받았어요'}
+          {loc ? tr(stale ? '{time} 받음 (오래됨)' : '{time} 받음', { time: fmtTime(loc.t) }) : tr('아직 위치를 못 받았어요')}
         </p>
       </header>
 
       {!props.paired && (
         <div className="banner banner--alert">
-          <p className="banner__title">어르신 폰과 먼저 연결해요</p>
-          <button className="btn btn--primary" onClick={props.onOpenSettings}>연결하러 가기</button>
+          <p className="banner__title">{tr('어르신 폰과 먼저 연결해요')}</p>
+          <button className="btn btn--primary" onClick={props.onOpenSettings}>{tr('연결하러 가기')}</button>
         </div>
       )}
 
@@ -214,25 +215,25 @@ export function FamilyScreen(props: {
       )}
 
       <div className="card">
-        <p className="card__title">도착지</p>
+        <p className="card__title">{tr('도착지')}</p>
         {dest ? (
           <>
             <p className="big">🚩 {dest.name}</p>
-            <p className="hint">{props.paired ? '어르신 휴대폰에 보냈어요. 어르신 홈에 “이 곳으로 길 찾기”가 떠요' : '휴대폰 연결 전이라 아직 못 보냈어요'}</p>
-            <button className="btn btn--ghost" onClick={props.onResetTrip}>도착지 지우기</button>
+            <p className="hint">{tr(props.paired ? '어르신 휴대폰에 보냈어요. 어르신 홈에 “이 곳으로 길 찾기”가 떠요' : '휴대폰 연결 전이라 아직 못 보냈어요')}</p>
+            <button className="btn btn--ghost" onClick={props.onResetTrip}>{tr('도착지 지우기')}</button>
           </>
         ) : (
           <>
             <label className="field">
-              <span>어디로 가시나요?</span>
+              <span>{tr('어디로 가시나요?')}</span>
               <input
                 value={q}
-                placeholder="예: 서울대학교병원"
+                placeholder={tr('예: 서울대학교병원')}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
               />
             </label>
-            <button className="btn btn--primary" onClick={() => void search()}>장소 찾기</button>
+            <button className="btn btn--primary" onClick={() => void search()}>{tr('장소 찾기')}</button>
             {searchNote && <p className="hint">{searchNote}</p>}
             {results && results.length > 0 && (
               <div className="stack">
@@ -244,28 +245,28 @@ export function FamilyScreen(props: {
                 ))}
               </div>
             )}
-            <button className="btn btn--ghost" onClick={() => pick(SAMPLE_DEST)}>예시 도착지 넣기 (서울대학교병원, 좌표 대략값)</button>
+            <button className="btn btn--ghost" onClick={() => pick(SAMPLE_DEST)}>{tr('예시 도착지 넣기 (서울대학교병원, 좌표 대략값)')}</button>
           </>
         )}
       </div>
 
       <div className="card">
-        <p className="card__title">받는 사람 언어</p>
+        <p className="card__title">{tr('받는 사람 언어')}</p>
         <label className="field">
-          <span>보내는 길 안내를 이 언어로 보여 줘요</span>
+          <span>{tr('보내는 길 안내를 이 언어로 보여 줘요')}</span>
           <select value={to} onChange={(e) => setTo(parseLang(e.target.value) ?? 'ko')}>
             {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
           </select>
         </label>
         {dest ? (
           <>
-            <button className="btn btn--secondary" onClick={() => void props.onSendLink(to, 'share')}>도착지 링크 보내기</button>
-            <button className="btn btn--ghost" onClick={() => void props.onSendLink(to, 'copy')}>링크 복사</button>
+            <button className="btn btn--secondary" onClick={() => void props.onSendLink(to, 'share')}>{tr('도착지 링크 보내기')}</button>
+            <button className="btn btn--ghost" onClick={() => void props.onSendLink(to, 'copy')}>{tr('링크 복사')}</button>
           </>
         ) : (
-          <p className="hint">도착지를 고르면 링크를 보낼 수 있어요</p>
+          <p className="hint">{tr('도착지를 고르면 링크를 보낼 수 있어요')}</p>
         )}
-        {to !== 'ko' && <p className="hint">역·장소 이름과 직접 쓴 말은 한글 그대로 가요</p>}
+        {to !== 'ko' && <p className="hint">{tr('역·장소 이름과 직접 쓴 말은 한글 그대로 가요')}</p>}
       </div>
 
       {loc ? (
@@ -273,11 +274,11 @@ export function FamilyScreen(props: {
           <FamilyMap elder={loc} dest={dest} />
           <a
             className="btn btn--secondary"
-            href={`https://map.kakao.com/link/map/${encodeURIComponent('어르신')},${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`}
+            href={`https://map.kakao.com/link/map/${encodeURIComponent(tr('어르신'))},${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}`}
             target="_blank"
             rel="noreferrer"
           >
-            카카오맵에서 위치 보기
+            {tr('카카오맵에서 위치 보기')}
           </a>
           {sending ? (
             <DirectionSender
@@ -287,13 +288,13 @@ export function FamilyScreen(props: {
               onSend={(g) => { props.onSendGuide(g, to); setSending(false); }}
             />
           ) : (
-            <button className="btn btn--primary" onClick={() => setSending(true)}>방향 안내 보내기</button>
+            <button className="btn btn--primary" onClick={() => setSending(true)}>{tr('방향 안내 보내기')}</button>
           )}
         </>
       ) : (
-        <p className="muted">어르신 위치를 받으면 약도와 방향 안내 보내기가 나와요</p>
+        <p className="muted">{tr('어르신 위치를 받으면 약도와 방향 안내 보내기가 나와요')}</p>
       )}
-      {dest2 && !loc && <p className="hint">도착지는 보냈어요. 어르신이 “내 위치 가족에게 보내기”를 누르면 약도가 떠요</p>}
+      {dest2 && !loc && <p className="hint">{tr('도착지는 보냈어요. 어르신이 “내 위치 가족에게 보내기”를 누르면 약도가 떠요')}</p>}
     </main>
   );
 }
