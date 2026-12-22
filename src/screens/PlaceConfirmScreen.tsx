@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BackButton } from '../components/BackButton';
 import type { PlaceResult } from '../services/kakaoMaps';
+import { tr } from '../i18n';
 
 /**
  * 장소 고르기: 찾은 곳을 한 번에 하나씩 보여 주고 버튼은 2개.
@@ -22,18 +23,18 @@ export function PlaceConfirmScreen(props: {
     <main className="screen">
       <BackButton onClick={props.onBack} disabled={props.loading} />
       <header className="screen__header">
-        <h1>{cur.name} 맞나요?</h1>
+        <h1>{tr('{name} 맞나요?', { name: cur.name })}</h1>
         {cur.addr && <p className="muted">{cur.addr}</p>}
       </header>
       <div className="stack">
-        <button className="btn btn--primary" disabled={props.loading} onClick={() => props.onPick(cur)}>맞아요</button>
+        <button className="btn btn--primary" disabled={props.loading} onClick={() => props.onPick(cur)}>{tr('맞아요')}</button>
         {isLast ? (
-          <button className="btn btn--secondary" disabled={props.loading} onClick={props.onBack}>다시 쓰기</button>
+          <button className="btn btn--secondary" disabled={props.loading} onClick={props.onBack}>{tr('다시 쓰기')}</button>
         ) : (
-          <button className="btn btn--secondary" disabled={props.loading} onClick={() => setIndex((i) => i + 1)}>다른 곳</button>
+          <button className="btn btn--secondary" disabled={props.loading} onClick={() => setIndex((i) => i + 1)}>{tr('다른 곳')}</button>
         )}
       </div>
-      {props.loading && <p className="status" role="status">길을 찾고 있어요…</p>}
+      {props.loading && <p className="status" role="status">{tr('길을 찾고 있어요…')}</p>}
     </main>
   );
 }

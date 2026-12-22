@@ -19,7 +19,8 @@ import {
   type MultiLegState,
 } from './core/stateMachine/multiLegManager';
 import { reconcileSession, type ReconcileResult, type ReconcileWarning } from './core/stateMachine/sessionTimeReconciler';
-import { decodeGuardianLink } from './core/guardian/guardianLinkCodec';
+import { decodeGuardianLink, encodeGuardianLink } from './core/guardian/guardianLinkCodec';
+import { getLang, LANGS, parseLang, setLang, tr, trIn, type Lang } from './i18n';
 import { RouteApiError } from './services/routeApiClient';
 import { routeService } from './services/routeServiceInstance';
 import { createWebSpeechAdapter, vibrate } from './services/speechAdapter';
@@ -80,6 +81,18 @@ function readInitialRole(): { role: Role | null; pairedNow: boolean; guideLink: 
       history.replaceState(history.state, '', window.location.pathname + (q ? '?' + q : ''));
     } catch { /* noop */ }
   }
+  // 링크에 받는 사람 언어가 있으면 저장하고 주소에서 지움
+  const linkLang = parseLang(new URLSearchParams(search).get('lang'));
+  if (linkLang) {
+    // 한국어만 써 온 폰에는 언어 설정을 새로 만들지 않아요(홈 화면에 언어 칸이 생기지 않게)
+    if (linkLang !== 'ko' || gdStore.get<string | null>('lang', null) !== null) gdStore.set('lang', linkLang);
+    try {
+      const rest = new URLSearchParams(window.location.search);
+      rest.delete('lang');
+      const q = rest.toString();
+      history.replaceState(history.state, '', window.location.pathname + (q ? '?' + q : ''));
+    } catch { /* noop */ }
+  }
   // 카톡으로 받은 길 안내 링크(?go=, 기존 길동무와 같음): 받은 것으로 저장하고 주소에서 지움
   const go = parseGuideLink(search);
   if (go) {
@@ -101,6 +114,18 @@ export default function App() {
   const initial = useMemo(readInitialRole, []);
   const [role, setRole] = useState<Role | null>(initial.role);
   const relay = useMemo(() => new FamilyRelayClient(initial.role), [initial]);
+  // 받는 사람 언어는 길 안내를 받는 화면에만 씀. 가족 화면은 한국어 그대로.
+  const [lang, setLangState] = useState<Lang>(() => parseLang(gdStore.get<string | null>('lang', null)) ?? 'ko');
+  const showLang = gdStore.get<string | null>('lang', null) !== null;
+  const uiLang: Lang = role === 'child' ? 'ko' : lang;
+  setLang(uiLang);
+  useEffect(() => {
+    document.documentElement.lang = uiLang;
+  }, [uiLang]);
+  const changeLang = useCallback((l: Lang) => {
+    gdStore.set('lang', l);
+    setLangState(l);
+  }, []);
   const [relayState, setRelayState] = useState<RelayState>('off');
   const [paired, setPaired] = useState(() => relay.isPaired());
   const [relayDest, setRelayDest] = useState(() => relayTripDest(relay.last('trip')));
@@ -143,6 +168,8 @@ export default function App() {
         else if (m.type === 'tripReset') setRelayDest(null);
         else if (m.type === 'viewed') setNotice('가족이 내 위치를 봤어요');
         else if (m.type === 'guide') {
+          const l = parseLang((m.data as { lang?: unknown })?.lang);
+          if (l && (l !== 'ko' || gdStore.get<string | null>('lang', null) !== null)) changeLang(l);
           const g = sanitizeGuide(m.data);
           if (g) {
             setFamilyGuide(g);
@@ -165,7 +192,7 @@ export default function App() {
       offMsg();
       relay.stop();
     };
-  }, [relay, role]);
+  }, [relay, role, changeLang]);
 
   useEffect(() => {
     if (!notice) return;
@@ -316,7 +343,7 @@ export default function App() {
 
   const pickRoute = useCallback(
     (r: ScoredRoute) => {
-      const destName = dest?.name ?? '목적지';
+      const destName = dest?.name ?? tr('목적지');
       const legs = buildRouteLegs(r.candidate, { destName, destCoord: dest ? { x: dest.x, y: dest.y } : undefined });
       setWarning({ kind: 'NONE' });
       simOffsetRef.current = 0;
@@ -376,13 +403,17 @@ export default function App() {
       spoken?.add(key);
       setBusAlert(alert);
       vibrate(alert.vibrate);
-      speech.speak(`${alert.text}. 내릴 곳은 ${leg.alightName}`);
+      speech.speak(tr('{text}. 내릴 곳은 {name}', { text: tr(alert.text), name: leg.alightName }));
     },
     onAway: (leg) => {
       setBusAlert(null);
       setBusAway(true);
       vibrate([500, 200, 500]);
-      speech.speak(`${josa(leg.alightName, '을', '를')} 지나친 것 같아요. 다음 정류장에서 내려서 길을 다시 찾아요`);
+      speech.speak(
+        getLang() === 'ko'
+          ? `${josa(leg.alightName, '을', '를')} 지나친 것 같아요. 다음 정류장에서 내려서 길을 다시 찾아요`
+          : tr('{name}을 지나친 것 같아요. 다음 정류장에서 내려서 길을 다시 찾아요', { name: leg.alightName }),
+      );
     },
   });
 
@@ -478,7 +509,7 @@ export default function App() {
   useBackClose(screen === 'PLACE', () => setScreen('HOME'));
   // 길 안내 중 뒤로(화면의 [뒤로]·폰의 뒤로 버튼): 그만할지 먼저 물어봄
   const quitGuide = useCallback((): boolean => {
-    if (!window.confirm('길 안내를 그만할까요?')) return false;
+    if (!window.confirm(tr('길 안내를 그만할까요?'))) return false;
     goHome();
     return true;
   }, [goHome]);
@@ -557,6 +588,23 @@ export default function App() {
           trip={familyTrip}
           news={notice}
           paired={paired}
+          onSendLink={async (to, how) => {
+            const d = familyTrip?.dest;
+            if (!d) return;
+            const url = encodeGuardianLink(window.location.href, { name: d.name, x: d.lng, y: d.lat }, to);
+            const text = trIn(to, '길 안내를 보내요. 아래 링크를 눌러 주세요');
+            if (how === 'copy') {
+              try {
+                await navigator.clipboard.writeText(`${text}\n${url}`);
+                setNotice('링크를 복사했어요. 보낼 곳에 붙여 넣어 주세요');
+              } catch {
+                setNotice(`복사하지 못했어요. 이 링크를 길게 눌러 복사해 주세요: ${url}`);
+              }
+              return;
+            }
+            const r = await sendKakao(text, url, trIn(to, '길 보기'));
+            setNotice(r === 'fail' ? `보내지 못했어요. 이 링크를 복사해 보내 주세요: ${url}` : shareResultText(r));
+          }}
           onSendTrip={(t) => {
             relay.send('trip', t);
             setFamilyTrip(t);
@@ -568,9 +616,9 @@ export default function App() {
             relay.send('trip', empty);
             setFamilyTrip(empty);
           }}
-          onSendGuide={async (g) => {
+          onSendGuide={async (g, to) => {
             if (familyTrip?.dest) relay.send('trip', familyTrip);
-            relay.send('guide', g);
+            relay.send('guide', { ...g, lang: to });
             if (paired) {
               setNotice('어르신 휴대폰으로 보냈어요');
               return;
@@ -579,8 +627,11 @@ export default function App() {
             const url = buildGuideLink(window.location.href, {
               g: { lat: g.lat, lng: g.lng, pan: g.pan, phrase: g.phrase, tint: g.tint },
               trip: familyTrip?.dest ? { stop: familyTrip.stop, dest: familyTrip.dest } : null,
-            });
-            const r = await sendKakao(`어르신께 길 안내: ${g.phrase}\n「길 보기」나 링크를 누르면 로드뷰와 방향이 떠요`, url, '길 보기');
+            }, to);
+            const text = to === 'ko'
+              ? `어르신께 길 안내: ${g.phrase}\n「길 보기」나 링크를 누르면 로드뷰와 방향이 떠요`
+              : `${trIn(to, '길 안내를 보내요. 아래 링크를 눌러 주세요')}\n${trIn(to, g.phrase)}`;
+            const r = await sendKakao(text, url, trIn(to, '길 보기'));
             setNotice(r === 'fail' ? `보내지 못했어요. 이 링크를 복사해 보내 주세요: ${url}` : shareResultText(r));
           }}
         />
@@ -593,7 +644,7 @@ export default function App() {
   const fav = FAVORITES[0];
   const homeDestination: HomeDestination = familyDest
     ? { label: `🚩 ${familyDest.name}`, name: familyDest.name, x: familyDest.x, y: familyDest.y }
-    : { label: fav.label, name: fav.name, x: fav.x, y: fav.y };
+    : { label: tr(fav.label), name: fav.name, x: fav.x, y: fav.y };
 
   let view: ReactNode;
   if (busAlert && busLeg) {
@@ -695,8 +746,8 @@ export default function App() {
           onBack={() => void quitGuide()}
           onCompass={setCompassTarget}
         />
-        {loading && <p className="status" role="status">길을 다시 찾고 있어요…</p>}
-        {error && <p className="status status--error" role="alert">{error}</p>}
+        {loading && <p className="status" role="status">{tr('길을 다시 찾고 있어요…')}</p>}
+        {error && <p className="status status--error" role="alert">{tr(error)}</p>}
       </>
     );
   } else {
@@ -704,11 +755,19 @@ export default function App() {
       <HomeScreen
         destination={homeDestination}
         resumeAvailable={pendingRestore?.state ? { destName: pendingRestore.state.destName } : null}
-        originWarning={originLabel.startsWith('현재 위치') ? null : `${FALLBACK_LOCATION.name}에서 출발해요`}
-        notice={notice}
+        originWarning={originLabel.startsWith('현재 위치') ? null : tr('{place}에서 출발해요', { place: tr(FALLBACK_LOCATION.name) })}
+        notice={notice && tr(notice)}
         loading={loading || placeBusy}
-        loadingText={placeBusy ? '장소를 찾고 있어요…' : '길을 찾고 있어요…'}
-        error={error}
+        loadingText={tr(placeBusy ? '장소를 찾고 있어요…' : '길을 찾고 있어요…')}
+        error={error && tr(error)}
+        languagePicker={showLang ? (
+          <label className="lang-pick">
+            <span aria-hidden="true">🌐</span>
+            <select aria-label={tr('언어')} value={lang} onChange={(e) => changeLang(parseLang(e.target.value) ?? 'ko')}>
+              {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+            </select>
+          </label>
+        ) : undefined}
         onSubmit={(t) => void submitDestination(t, homeDestination)}
         onResume={() => {
           if (!pendingRestore?.state) return;

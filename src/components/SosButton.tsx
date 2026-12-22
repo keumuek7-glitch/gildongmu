@@ -1,4 +1,5 @@
 import { buildTelUri } from '../core/guardian/sosMessageBuilder';
+import { tr } from '../i18n';
 
 /**
  * 어르신 화면 우측 상단에 늘 떠 있는 빨간 정사각형 SOS 버튼.
@@ -13,8 +14,8 @@ export function SosButton(props: { phone: string; onNoPhone: () => void }) {
     </>
   );
   return href ? (
-    <a className="sos-fab" href={href} aria-label="SOS 가족에게 전화 걸기">{inner}</a>
+    <a className="sos-fab" href={href} aria-label={tr('SOS 가족에게 전화 걸기')}>{inner}</a>
   ) : (
-    <button type="button" className="sos-fab" onClick={props.onNoPhone} aria-label="SOS 가족 전화번호 적기">{inner}</button>
+    <button type="button" className="sos-fab" onClick={props.onNoPhone} aria-label={tr('SOS 가족 전화번호 적기')}>{inner}</button>
   );
 }

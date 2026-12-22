@@ -297,3 +297,8 @@ button.chip.chip--on { background: var(--primary); color: var(--primary-fg); bor
 .place-input::placeholder { color: #666; font-weight: 600; font-size: 28px; }
 .place-input:focus-visible { outline: 4px solid #ffb000; outline-offset: 2px; }
 .place-input:disabled { opacity: 0.55; }
+
+/* 받는 사람 언어 고르기 (버튼이 아닌 작은 선택 칸) */
+.lang-pick { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 1.1rem; }
+.lang-pick select { font-size: 1.1rem; padding: 6px 8px; border-radius: 8px; }
+.field select { font-size: 1.2rem; padding: 12px; border-radius: 10px; }

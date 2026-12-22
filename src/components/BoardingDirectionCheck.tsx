@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RideLeg } from '../core/stateMachine/routeLegBuilder';
 import { boardingCheckFor, type BoardingCheck } from '../core/safety/directionCheck';
+import { tr } from '../i18n';
 
 type Step = 'ASK' | 'OK' | 'WRONG';
 
@@ -30,7 +31,7 @@ export function DirectionCheck(props: {
         <div className="card card--warning" role="alert">
           <p className="card__title">⛔ {c.wrongTitle}</p>
         </div>
-        <button className="btn btn--primary" onClick={() => { setStep('ASK'); speak(askSpeech(c)); }}>다시 확인하기</button>
+        <button className="btn btn--primary" onClick={() => { setStep('ASK'); speak(askSpeech(c)); }}>{tr('다시 확인하기')}</button>
       </div>
     );
   }
@@ -40,7 +41,7 @@ export function DirectionCheck(props: {
       <div className="stack">
         <p className="check-result check-result--ok">✅ {c.okText}</p>
         <button className="btn btn--primary" onClick={props.onConfirm}>{props.confirmLabel}</button>
-        <button className="btn btn--secondary" onClick={() => setStep('ASK')}>다시 확인하기</button>
+        <button className="btn btn--secondary" onClick={() => setStep('ASK')}>{tr('다시 확인하기')}</button>
       </div>
     );
   }
@@ -86,7 +87,7 @@ export function BoardingDirectionCheck(props: {
       check={boardingCheckFor(leg)}
       speak={props.speak}
       onConfirm={props.onBoarded}
-      confirmLabel={leg.type === 'BUS_LEG' ? '버스를 탔어요' : '열차를 탔어요'}
+      confirmLabel={tr(leg.type === 'BUS_LEG' ? '버스를 탔어요' : '열차를 탔어요')}
     />
   );
 }

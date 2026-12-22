@@ -1,4 +1,5 @@
 import { permissionHelp, type PermissionIssues } from '../core/permissionHelp';
+import { tr } from '../i18n';
 
 /**
  * 위치·방향이 막혔을 때: 어르신에게는 한 문장만, 고치는 방법은 접힌 "가족이 고치는 방법"에.
@@ -11,7 +12,7 @@ export function PermissionHelpBox(props: PermissionIssues) {
     <div className="perm-help">
       <p className="status status--error">{help.elder}</p>
       <details className="settings perm-help__family">
-        <summary>가족이 고치는 방법</summary>
+        <summary>{tr('가족이 고치는 방법')}</summary>
         <ol>
           {help.familySteps.map((s) => (
             <li key={s}>{s}</li>

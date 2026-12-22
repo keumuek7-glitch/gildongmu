@@ -3,6 +3,7 @@ import { compassGuide, fmtDist, nsewPositions, unwrapAngle, type LatLng } from '
 import { useCompassSensors } from '../hooks/useCompassSensors';
 import { vibrate } from '../services/speechAdapter';
 import { isInsecurePage, PermissionHelpBox } from './PermissionHelpBox';
+import { tr } from '../i18n';
 
 export interface CompassTarget extends LatLng {
   name: string;
@@ -17,10 +18,10 @@ function NorthDial({ heading }: { heading: number | null }) {
   if (heading != null) shown.current = unwrapAngle(shown.current, heading);
   const c = 50;
   return (
-    <svg className={`north-dial${heading == null ? ' north-dial--wait' : ''}`} viewBox="0 0 100 100" role="img" aria-label="동서남북 나침반">
+    <svg className={`north-dial${heading == null ? ' north-dial--wait' : ''}`} viewBox="0 0 100 100" role="img" aria-label={tr('동서남북 나침반')}>
       <circle cx={c} cy={c} r="47" className="north-dial__face" />
       {nsewPositions(c, c, 32, shown.current).map((m) => (
-        <text key={m.name} x={m.x.toFixed(1)} y={m.y.toFixed(1)} className={m.name === '북' ? 'north-dial__n' : undefined}>{m.name}</text>
+        <text key={m.name} x={m.x.toFixed(1)} y={m.y.toFixed(1)} className={m.name === '북' ? 'north-dial__n' : undefined}>{tr(m.name)}</text>
       ))}
       <g transform={`rotate(${(-shown.current).toFixed(1)} ${c} ${c})`}>
         <path d="M50 50 L44 50 L50 20 L56 50 Z" className="north-dial__needle" />
@@ -63,7 +64,7 @@ export function CompassView(props: {
   useEffect(() => {
     if (spoke.current || !props.speak) return;
     spoke.current = true;
-    props.speak(`${props.target.name} 쪽으로 화살표를 따라가요`);
+    props.speak(tr('{name} 쪽으로 화살표를 따라가요', { name: props.target.name }));
   }, [props]);
 
   const cx = 175;
@@ -74,18 +75,18 @@ export function CompassView(props: {
   const roadviewShown = !!props.onRoadview && !s.needPermit;
 
   return (
-    <div className={`compass ${aligned ? 'compass--aligned' : props.tint === 'left' || props.tint === 'right' ? `compass--tint-${props.tint}` : ''}`} role="dialog" aria-label="나침반">
+    <div className={`compass ${aligned ? 'compass--aligned' : props.tint === 'left' || props.tint === 'right' ? `compass--tint-${props.tint}` : ''}`} role="dialog" aria-label={tr('나침반')}>
       {roadviewShown && (
-        <button className="btn btn--ghost compass__back" onClick={props.onClose}>← 뒤로</button>
+        <button className="btn btn--ghost compass__back" onClick={props.onClose}>{tr('← 뒤로')}</button>
       )}
       <div className="compass__top">
         <div className="compass__dest">🚩 {props.target.name}</div>
         <NorthDial heading={s.heading} />
       </div>
-      <svg className="compass__svg" viewBox="0 0 350 440" role="img" aria-label="목적지 방향">
+      <svg className="compass__svg" viewBox="0 0 350 440" role="img" aria-label={tr('목적지 방향')}>
         <g className="compass__nsew">
           {marks.map((m) => (
-            <text key={m.name} x={m.x.toFixed(1)} y={m.y.toFixed(1)}>{m.name}</text>
+            <text key={m.name} x={m.x.toFixed(1)} y={m.y.toFixed(1)}>{tr(m.name)}</text>
           ))}
         </g>
         <path d="M175 370 L 175 30" className="compass__path" />
@@ -95,23 +96,23 @@ export function CompassView(props: {
           <path d="M138 236 L 175 184 L 212 236 Z" className="compass__arrow-head" />
         </g>
         <circle cx="175" cy="380" r="40" className="compass__me" />
-        <text x="175" y="392" className="compass__me-tag">나</text>
+        <text x="175" y="392" className="compass__me-tag">{tr('나')}</text>
       </svg>
-      <p className="compass__msg" aria-live="polite">{g.text}</p>
+      <p className="compass__msg" aria-live="polite">{tr(g.text)}</p>
       {g.distanceM != null && <p className="compass__dist">{fmtDist(g.distanceM)}</p>}
       {/* 막힌 게 있으면 어르신에게는 한 문장, 고치는 방법은 접힌 가족용 칸에 */}
       <PermissionHelpBox gps={s.gpsDenied} sensor={s.permDenied || s.noHeading} insecure={isInsecurePage()} />
       {/* 큰 버튼은 늘 2개 이하: 센서 허락이 필요하면 [나침반 켜기]+[뒤로], 아니면 [도착했어요]+[로드뷰 또는 뒤로(로드뷰가 없을 때)] */}
       <div className="compass__actions">
         {s.needPermit ? (
-          <button className="btn btn--primary" onClick={() => void s.askPermission()}>나침반 켜기</button>
+          <button className="btn btn--primary" onClick={() => void s.askPermission()}>{tr('나침반 켜기')}</button>
         ) : (
-          <button className="btn btn--primary" onClick={props.onArrived}>도착했어요</button>
+          <button className="btn btn--primary" onClick={props.onArrived}>{tr('도착했어요')}</button>
         )}
         {roadviewShown ? (
-          <button className="btn btn--secondary" onClick={props.onRoadview}>로드뷰</button>
+          <button className="btn btn--secondary" onClick={props.onRoadview}>{tr('로드뷰')}</button>
         ) : (
-          <button className="btn btn--secondary" onClick={props.onClose}>← 뒤로</button>
+          <button className="btn btn--secondary" onClick={props.onClose}>{tr('← 뒤로')}</button>
         )}
       </div>
 

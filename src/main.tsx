@@ -4,8 +4,10 @@ import App from './App';
 import { LeaveKakaoScreen } from './components/LeaveKakaoScreen';
 import { shouldLeaveKakao } from './services/kakaoInApp';
 import './styles.css';
+import { parseLang, setLang } from './i18n';
 
 const leave = shouldLeaveKakao(navigator.userAgent, location.search);
+if (leave) setLang(parseLang(new URLSearchParams(location.search).get('lang')) ?? 'ko');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

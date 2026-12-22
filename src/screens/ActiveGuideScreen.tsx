@@ -15,6 +15,7 @@ import {
   rideLabel,
   type SpeechBinding,
 } from '../components/GuidanceCards';
+import { tr } from '../i18n';
 
 function RideView(props: {
   leg: RideLeg;
@@ -39,9 +40,9 @@ function RideView(props: {
           <LineBanner visual={leg.visual} label={rideLabel(leg)} />
           <GuidanceBody vm={vm} onReplay={() => props.speak(vm.speech)} />
           {t.phase === 'WRONG_DIRECTION_SUSPECTED' ? (
-            <button className="btn btn--primary" onClick={props.onReroute}>지금 위치에서 길 다시 찾기</button>
+            <button className="btn btn--primary" onClick={props.onReroute}>{tr('지금 위치에서 길 다시 찾기')}</button>
           ) : (
-            <button className="btn btn--primary" onClick={props.onAlighted}>내렸어요</button>
+            <button className="btn btn--primary" onClick={props.onAlighted}>{tr('내렸어요')}</button>
           )}
         </>
       )}
@@ -75,7 +76,7 @@ export function ActiveGuideScreen(props: {
     body = (
       <div className="stack">
         <GuidanceBody vm={arrivedVM(session.destName)} />
-        <button className="btn btn--primary" onClick={props.onFinish}>처음 화면으로</button>
+        <button className="btn btn--primary" onClick={props.onFinish}>{tr('처음 화면으로')}</button>
       </div>
     );
   } else if (isRideLeg(leg) && session.transit) {

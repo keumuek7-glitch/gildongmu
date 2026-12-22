@@ -8,6 +8,8 @@
  *  - 받는 쪽 앱이 열려 있을 때만 바로 뜹니다(닫혀 있으면 다음에 열 때 받음).
  */
 
+import type { Lang } from '../../i18n';
+
 /** 저장·전송에 쓰는 역할 값. 가족은 기존 앱과 맞추려고 'child'로 둡니다. */
 export type Role = 'elder' | 'child';
 
@@ -176,12 +178,13 @@ export interface GuideLinkData {
   trip: { stop: LatLngPlace | null; dest: LatLngPlace | null } | null;
 }
 
-export function buildGuideLink(appUrl: string, data: GuideLinkData): string {
+export function buildGuideLink(appUrl: string, data: GuideLinkData, lang?: Lang): string {
   const u = new URL(appUrl);
   u.search = '';
   u.hash = '';
   u.searchParams.set('role', 'elder');
   u.searchParams.set('go', JSON.stringify(data));
+  if (lang) u.searchParams.set('lang', lang);
   return u.toString();
 }
 

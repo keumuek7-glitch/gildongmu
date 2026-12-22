@@ -5,6 +5,8 @@ import type { LatLngPlace, TripData } from '../core/guardian/familyRelay';
 import { kakaoReason, loadKakao, searchPlaces, getKakaoKey, type PlaceResult } from '../services/kakaoMaps';
 import { BackButton } from '../components/BackButton';
 import { useBackClose } from '../hooks/useBackClose';
+import { LANGS, parseLang, type Lang } from '../i18n';
+import { gdStore } from '../services/familyRelayClient';
 
 export interface ElderLoc {
   lat: number;
@@ -135,7 +137,9 @@ export function FamilyScreen(props: {
   paired: boolean;
   onSendTrip: (trip: TripData) => void;
   onResetTrip: () => void;
-  onSendGuide: (g: GuideToSend) => void | Promise<void>;
+  onSendGuide: (g: GuideToSend, to: Lang) => void | Promise<void>;
+  /** 받는 사람 언어로 도착지 링크 보내기 */
+  onSendLink: (to: Lang, how: 'share' | 'copy') => void | Promise<void>;
   onOpenSettings: () => void;
 }) {
   const loc = props.elderLoc;
@@ -144,6 +148,9 @@ export function FamilyScreen(props: {
   const [results, setResults] = useState<PlaceResult[] | null>(null);
   const [searchNote, setSearchNote] = useState('');
   const [sending, setSending] = useState(false);
+  // 마지막에 고른 받는 사람 언어를 기억해요 (깜빡하고 한국어로 되돌아가지 않게)
+  const [to, setToState] = useState<Lang>(() => parseLang(gdStore.get<string | null>('sendLang', null)) ?? 'ko');
+  const setTo = (l: Lang) => { gdStore.set('sendLang', l); setToState(l); };
   // 방향 보내기 창이 열려 있으면 폰의 뒤로 버튼으로도 닫혀요
   useBackClose(sending, () => setSending(false));
   const [, tick] = useState(0);
@@ -242,6 +249,25 @@ export function FamilyScreen(props: {
         )}
       </div>
 
+      <div className="card">
+        <p className="card__title">받는 사람 언어</p>
+        <label className="field">
+          <span>보내는 길 안내를 이 언어로 보여 줘요</span>
+          <select value={to} onChange={(e) => setTo(parseLang(e.target.value) ?? 'ko')}>
+            {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+          </select>
+        </label>
+        {dest ? (
+          <>
+            <button className="btn btn--secondary" onClick={() => void props.onSendLink(to, 'share')}>도착지 링크 보내기</button>
+            <button className="btn btn--ghost" onClick={() => void props.onSendLink(to, 'copy')}>링크 복사</button>
+          </>
+        ) : (
+          <p className="hint">도착지를 고르면 링크를 보낼 수 있어요</p>
+        )}
+        {to !== 'ko' && <p className="hint">역·장소 이름과 직접 쓴 말은 한글 그대로 가요</p>}
+      </div>
+
       {loc ? (
         <>
           <FamilyMap elder={loc} dest={dest} />
@@ -258,7 +284,7 @@ export function FamilyScreen(props: {
               elder={loc}
               dest={dest}
               onClose={() => setSending(false)}
-              onSend={(g) => { props.onSendGuide(g); setSending(false); }}
+              onSend={(g) => { props.onSendGuide(g, to); setSending(false); }}
             />
           ) : (
             <button className="btn btn--primary" onClick={() => setSending(true)}>방향 안내 보내기</button>
