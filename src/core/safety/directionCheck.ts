@@ -8,6 +8,8 @@
  * 전철 탄 뒤 감지는 기존 상태 머신(WRONG_DIRECTION_SUSPECTED)이 맡습니다.
  */
 import type { RideLeg } from '../stateMachine/routeLegBuilder';
+import { getLang, tr } from '../../i18n';
+import { stationText } from '../../i18n/stations';
 
 export interface BoardingCheck {
   /** 큰 글씨 한 문장 (질문 또는 지시) */
@@ -29,6 +31,7 @@ export interface BoardingCheck {
 }
 
 const q = (s: string) => `'${s}'`;
+const ko = () => getLang() === 'ko';
 
 /** 마지막 글자 받침: null=한글 아님, 0=없음, 8=ㄹ, 그 밖=있음 */
 function jong(word: string): number | null {
@@ -48,12 +51,13 @@ export function josa(word: string, withB: string, without: string): string {
 /** '청량리' → '청량리역' (이미 '역'으로 끝나면 그대로, 괄호 설명은 뗌) */
 export function stationLabel(name: string): string {
   const n = name.trim().replace(/\s*\([^)]*\)$/, '');
+  if (getLang() !== 'ko') return n; // 외국어에서는 역 이름만 (안내판 한글과 맞춰 보게)
   return n.endsWith('역') ? n : `${n}역`;
 }
 
 /** 화살표 대신 이름으로 확인하라는 한 줄 (화살표 방향은 서 있는 자리마다 달라서 믿을 수 없어요) */
 function nameHint(name: string): string {
-  return `화살표는 서 있는 자리마다 방향이 달라요. 안내판에서 ${q(name)} 글자를 찾으세요`;
+  return tr("화살표는 서 있는 자리마다 방향이 달라요. 안내판에서 '{name}' 글자를 찾으세요", { name });
 }
 
 /** '제기동역' → '제기동' (안내판 글자와 맞춰 보기 쉽게 '역'과 괄호 설명을 뗌) */
@@ -64,12 +68,12 @@ function stationLabelShort(name: string): string {
 
 /** 전철 방향 이름: 방면 정보가 있으면 "○○ 방면", 없으면 내릴 곳 기준 "○○ 방향" */
 function subwayDirection(leg: RideLeg): string {
-  return leg.way ? `${leg.way} 방면` : `${leg.alightName} 방향`;
+  return leg.way ? tr('{dir} 방면', { dir: stationText(leg.way, leg.lineKey) }) : tr('{dir} 방향', { dir: stationText(leg.alightName, leg.lineKey) });
 }
 
 /** 왔던 길로 돌아가 그 방면으로 가라는 큰 글씨 한 문장 (전철 1차·2차 공통) */
 function goBackSentence(dir: string): string {
-  return `왔던 길로 돌아가서 ${josa(q(dir), '으로', '로')} 가세요`;
+  return ko() ? `왔던 길로 돌아가서 ${josa(q(dir), '으로', '로')} 가세요` : tr("왔던 길로 돌아가서 '{dir}'으로 가세요", { dir });
 }
 
 /**
@@ -78,17 +82,17 @@ function goBackSentence(dir: string): string {
  */
 export function transferCheckFor(nextRide: RideLeg): BoardingCheck {
   const dir = subwayDirection(nextRide);
-  const target = nextRide.alightName;
+  const target = stationText(nextRide.alightName, nextRide.lineKey);
   return {
-    question: `${josa(q(dir), '으로', '로')} 걸어가고 있나요?`,
+    question: ko() ? `${josa(q(dir), '으로', '로')} 걸어가고 있나요?` : tr("'{dir}'으로 걸어가고 있나요?", { dir }),
     lookFor: dir,
-    yesLabel: '네, 맞아요',
-    noLabel: '아니오 · 잘 몰라요',
-    okText: '맞아요. 그대로 가세요',
+    yesLabel: tr('네, 맞아요'),
+    noLabel: tr('아니오 · 잘 몰라요'),
+    okText: tr('맞아요. 그대로 가세요'),
     wrongTitle: goBackSentence(dir),
     wrongLines: [
-      `안내판에서 ${josa(q(dir), '을', '를')} 찾아 그쪽으로 가세요`,
-      `모르면 역무원에게 "${target} 가요?" 하고 물어보세요`,
+      ko() ? `안내판에서 ${josa(q(dir), '을', '를')} 찾아 그쪽으로 가세요` : tr("안내판에서 '{dir}'을 찾아 그쪽으로 가세요", { dir }),
+      tr('모르면 역무원에게 "{name} 가요?" 하고 물어보세요', { name: target }),
     ],
   };
 }
@@ -101,38 +105,38 @@ export function transferCheckFor(nextRide: RideLeg): BoardingCheck {
  *  - 버스: 다음 정류장을 묻지 않고, 기사님께 "○○ 방향이 맞는지" 물어보라고 안내합니다.
  */
 export function boardingCheckFor(leg: RideLeg): BoardingCheck {
-  const target = leg.alightName;
+  const target = leg.type === 'SUBWAY_LEG' ? stationText(leg.alightName, leg.lineKey) : leg.alightName;
   if (leg.type === 'SUBWAY_LEG') {
     const dir = subwayDirection(leg);
     const next = leg.nextStation && leg.nextStation !== leg.boardName ? leg.nextStation : undefined;
     return {
       question: next
-        ? `${q(stationLabel(next))} 쪽으로 가는 열차가 맞나요?`
-        : `${josa(q(dir), '이', '가')} 맞나요?`,
-      hint: nameHint(next ? stationLabelShort(next) : dir),
+        ? tr("'{name}' 쪽으로 가는 열차가 맞나요?", { name: stationText(stationLabel(next), leg.lineKey) })
+        : ko() ? `${josa(q(dir), '이', '가')} 맞나요?` : tr("'{dir}'이 맞나요?", { dir }),
+      hint: nameHint(next ? stationText(stationLabelShort(next), leg.lineKey) : dir),
       lookFor: dir,
-      yesLabel: '네, 맞아요',
-      noLabel: '아니오 · 잘 몰라요',
-      okText: '맞아요. 타세요',
+      yesLabel: tr('네, 맞아요'),
+      noLabel: tr('아니오 · 잘 몰라요'),
+      okText: tr('맞아요. 타세요'),
       wrongTitle: goBackSentence(dir),
       wrongLines: [
-        `안내판에서 ${josa(q(dir), '을', '를')} 찾아 그쪽 타는 곳으로 가세요`,
-        '건너편 타는 곳이면 계단이나 승강기로 건너가요',
-        `모르면 역무원에게 "${target} 가요?" 하고 물어보세요`,
+        ko() ? `안내판에서 ${josa(q(dir), '을', '를')} 찾아 그쪽 타는 곳으로 가세요` : tr("안내판에서 '{dir}'을 찾아 그쪽 타는 곳으로 가세요", { dir }),
+        tr('건너편 타는 곳이면 계단이나 승강기로 건너가요'),
+        tr('모르면 역무원에게 "{name} 가요?" 하고 물어보세요', { name: target }),
       ],
     };
   }
-  const dir = leg.way ? `${leg.way} 방향` : `${target} 방향`;
+  const dir = tr('{dir} 방향', { dir: leg.way ?? target });
   return {
-    question: `타기 전에 기사님께 ${josa(q(dir), '이', '가')} 맞는지 물어보세요`,
+    question: ko() ? `타기 전에 기사님께 ${josa(q(dir), '이', '가')} 맞는지 물어보세요` : tr("타기 전에 기사님께 '{dir}'이 맞는지 물어보세요", { dir }),
     lookFor: dir,
-    yesLabel: '기사님이 맞대요',
-    noLabel: '아니래요 · 잘 몰라요',
-    okText: '맞아요. 타세요',
-    wrongTitle: '반대쪽일 수 있어요. 타지 마세요',
+    yesLabel: tr('기사님이 맞대요'),
+    noLabel: tr('아니래요 · 잘 몰라요'),
+    okText: tr('맞아요. 타세요'),
+    wrongTitle: tr('반대쪽일 수 있어요. 타지 마세요'),
     wrongLines: [
-      '길 건너편 정류장에서 타야 할 수 있어요',
-      `건너편 정류장에서 기사님께 "${target} 가요?" 하고 다시 물어보세요`,
+      tr('길 건너편 정류장에서 타야 할 수 있어요'),
+      tr('건너편 정류장에서 기사님께 "{name} 가요?" 하고 다시 물어보세요', { name: target }),
     ],
   };
 }

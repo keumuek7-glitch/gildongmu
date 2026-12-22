@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseGuideTint } from '../core/guardian/familyRelay';
 import { kakaoReason, loadKakao, showRoadview } from '../services/kakaoMaps';
+import { tr } from '../i18n';
+import { replayLabel } from '../i18n/replay';
 
 /** 가족이 보낸 방향 안내 (기존 길동무의 guide 메시지) */
 export interface FamilyGuide {
@@ -39,30 +41,32 @@ export function RoadviewGuide(props: {
   speak: (t: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [note, setNote] = useState('로드뷰 불러오는 중');
+  const [note, setNote] = useState(() => tr('로드뷰 불러오는 중'));
   const [hasRv, setHasRv] = useState(false);
   const { guide, speak } = props;
 
   useEffect(() => {
     let alive = true;
     setHasRv(false);
-    setNote('로드뷰 불러오는 중');
+    setNote(tr('로드뷰 불러오는 중'));
     (async () => {
       try { await loadKakao(); } catch { /* 이유는 kakaoReason에서 */ }
       if (!alive || !box.current) return;
       const rv = await showRoadview(box.current, guide, guide.pan);
       if (!alive) return;
       if (rv) setHasRv(true);
-      else setNote(kakaoReason());
+      else setNote(tr(kakaoReason()));
     })();
     return () => { alive = false; };
   }, [guide]);
 
-  useEffect(() => { speak(guide.phrase); }, [guide, speak]);
+  // 가족이 고른 한 마디는 옮겨 주고, 직접 쓴 말은 그대로 보여 줘요
+  const phrase = tr(guide.phrase);
+  useEffect(() => { speak(phrase); }, [phrase, speak]);
 
   return (
-    <div className={`rv-guide rv-guide--${guide.tint}`} role="dialog" aria-label="가족이 보낸 길 안내">
-      <button className="btn btn--ghost compass__back" onClick={props.onClose}>← 뒤로</button>
+    <div className={`rv-guide rv-guide--${guide.tint}`} role="dialog" aria-label={tr('가족이 보낸 길 안내')}>
+      <button className="btn btn--ghost compass__back" onClick={props.onClose}>{tr('← 뒤로')}</button>
       <div className="rv-guide__box">
         <div ref={box} className="rv-guide__view" />
         {!hasRv && <p className="rv-guide__note">{note}</p>}
@@ -75,14 +79,14 @@ export function RoadviewGuide(props: {
         <p
           className="big rv-guide__phrase"
           tabIndex={0}
-          aria-label={`${guide.phrase}. 누르면 다시 읽어 줘요`}
-          onClick={() => speak(guide.phrase)}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speak(guide.phrase); } }}
+          aria-label={replayLabel(phrase)}
+          onClick={() => speak(phrase)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speak(phrase); } }}
         >
-          {guide.phrase}
+          {phrase}
         </p>
       </div>
-      {props.onCompass && <button className="btn btn--primary" onClick={props.onCompass}>나침반</button>}
+      {props.onCompass && <button className="btn btn--primary" onClick={props.onCompass}>{tr('나침반')}</button>}
     </div>
   );
 }

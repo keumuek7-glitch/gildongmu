@@ -7,6 +7,11 @@ import type { LineVisual } from '../core/metadata/subwayLineVisuals';
 import { transferCheckFor } from '../core/safety/directionCheck';
 import { DirectionCheck } from './BoardingDirectionCheck';
 import { routeStripStops, stripLineLabel } from '../core/stateMachine/routeStrip';
+import { lineName } from '../i18n/lines';
+import { replayLabel } from '../i18n/replay';
+import { getLang, tr } from '../i18n';
+import { plainText } from '../i18n/stations';
+import { Rich } from './Rich';
 
 export interface SpeechBinding {
   speak: (text: string) => void;
@@ -26,6 +31,13 @@ export function LineBanner({ visual, label }: { visual: LineVisual; label?: stri
   );
 }
 
+/** 외국어 화면의 "번호 이름 (로마자)"는 로마자를 작은 줄로 나눠 보여 줘요 */
+function StopName({ name }: { name: string }) {
+  const i = getLang() === 'ko' ? -1 : name.indexOf(' (');
+  if (i < 0) return <Rich text={name} />;
+  return <><Rich text={name.slice(0, i)} /><small className="route-strip__sub">{name.slice(i + 2, -1)}</small></>;
+}
+
 /**
  * 큰 노선 띠: 화면 아래쪽에 노선 색으로 크게 노선 이름, 그 아래 [타는 곳 / 다음 / 내리는 곳]을 위에서 아래로.
  * 가로 화살표(➡)는 쓰지 않아요. 열차가 들어오는 쪽이 서 있는 자리마다 달라서 폰의 화살표와 어긋날 수 있어서예요.
@@ -39,14 +51,14 @@ export function RouteStrip({ leg, compact }: { leg: RideLeg; compact?: boolean }
     <section
       className={`route-strip${compact ? ' route-strip--compact' : ''}`}
       style={{ background: leg.visual.bgHex, color: leg.visual.textHex }}
-      aria-label={`${line}: ${stops.map((s) => `${s.label} ${s.name}`).join(', ')}`}
+      aria-label={plainText(`${line}: ${stops.map((s) => `${s.label} ${s.name}`).join(', ')}`)}
     >
       <p className="route-strip__line">{line}</p>
       <dl className="route-strip__stops">
         {stops.map((s) => (
           <Fragment key={s.role}>
             <dt className="route-strip__label">{s.label}</dt>
-            <dd className="route-strip__stop">{s.name}</dd>
+            <dd className="route-strip__stop"><StopName name={s.name} /></dd>
           </Fragment>
         ))}
       </dl>
@@ -55,7 +67,7 @@ export function RouteStrip({ leg, compact }: { leg: RideLeg; compact?: boolean }
 }
 
 export function rideLabel(leg: RideLeg): string {
-  return leg.type === 'BUS_LEG' ? `${leg.busNo ?? ''}번 버스` : leg.lineKey;
+  return leg.type === 'BUS_LEG' ? tr('{no}번 버스', { no: leg.busNo ?? '' }) : lineName(leg.lineKey);
 }
 
 /**
@@ -73,12 +85,12 @@ export function GuidanceBody({ vm, onReplay }: { vm: GuidanceViewModel; onReplay
             onReplay();
           }
         },
-        'aria-label': `${vm.title}. 누르면 다시 읽어 줘요`,
+        'aria-label': replayLabel(vm.title),
       }
     : {};
   return (
     <section className={`card card--${vm.tone} ${onReplay ? 'card--tap' : ''}`} aria-live="polite" {...press}>
-      <h1 className="card__title">{vm.title}</h1>
+      <h1 className="card__title"><Rich text={vm.title} /></h1>
     </section>
   );
 }
@@ -93,7 +105,7 @@ interface WalkCardProps extends SpeechBinding {
 /** 걷는 구간의 큰 버튼 하나: 나침반으로 가기(있으면) 또는 도착 확인 */
 function WalkMainButton(props: { onDone: () => void; onCompass?: () => void; doneLabel: string }) {
   return props.onCompass ? (
-    <button className="btn btn--primary" onClick={props.onCompass}>🧭 나침반으로 가기</button>
+    <button className="btn btn--primary" onClick={props.onCompass}>{tr('🧭 나침반으로 가기')}</button>
   ) : (
     <button className="btn btn--primary" onClick={props.onDone}>{props.doneLabel}</button>
   );
@@ -106,7 +118,7 @@ function TransferWalkBody({ leg, onDone, onCompass, speak, spoken }: WalkCardPro
   return (
     <div className="stack stack--fill">
       <GuidanceBody vm={vm} onReplay={replay} />
-      <WalkMainButton onDone={onDone} onCompass={onCompass} doneLabel="다 왔어요" />
+      <WalkMainButton onDone={onDone} onCompass={onCompass} doneLabel={tr('다 왔어요')} />
       {leg.nextRide && <RouteStrip leg={leg.nextRide} />}
     </div>
   );
@@ -147,12 +159,12 @@ export function TransferGuidanceCard(props: WalkCardProps) {
 
 /** 노란 큰 글자 한 문장: 몇 번 출구로 나가는지 (누르면 다시 읽어 줘요) */
 function ExitNumberCard({ guide, onReplay }: { guide: StationExitGuide; onReplay: () => void }) {
-  const sentence = `${guide.exitNo}번 출구로 나가요`;
+  const sentence = tr('{no}번 출구로 나가요', { no: guide.exitNo });
   return (
     <section
       className="card card--exit card--tap"
       aria-live="polite"
-      aria-label={`${sentence}. 누르면 다시 읽어 줘요`}
+      aria-label={replayLabel(sentence)}
       tabIndex={0}
       onClick={onReplay}
       onKeyDown={(e) => {
@@ -170,15 +182,15 @@ function ExitNumberCard({ guide, onReplay }: { guide: StationExitGuide; onReplay
 /** 엘리베이터 / 계단·에스컬레이터 중 어느 길로 나갈지 고르는 화면 (버튼 2개) */
 function ExitChoiceCard(props: SpeechBinding & { leg: WalkLeg; onPick: (kind: 'elevator' | 'stairs') => void }) {
   const { leg } = props;
-  const question = '어느 길로 나갈까요?';
-  const replay = useCardAutoSpeech(`${leg.id}:EXITCHOICE`, '어느 길로 나갈까요? 엘리베이터, 또는 계단이나 에스컬레이터를 골라 주세요', props.speak, props.spoken);
+  const question = tr('어느 길로 나갈까요?');
+  const replay = useCardAutoSpeech(`${leg.id}:EXITCHOICE`, tr('어느 길로 나갈까요? 엘리베이터, 또는 계단이나 에스컬레이터를 골라 주세요'), props.speak, props.spoken);
   return (
     <div className="stack">
-      <section className="card card--normal card--tap" tabIndex={0} aria-label={`${question} 누르면 다시 읽어 줘요`} onClick={replay}>
+      <section className="card card--normal card--tap" tabIndex={0} aria-label={replayLabel(question)} onClick={replay}>
         <h1 className="card__title">{question}</h1>
       </section>
-      <button className="btn btn--primary" onClick={() => props.onPick('elevator')}>🛗 엘리베이터</button>
-      <button className="btn btn--secondary" onClick={() => props.onPick('stairs')}>🪜 계단 · 에스컬레이터</button>
+      <button className="btn btn--primary" onClick={() => props.onPick('elevator')}>{tr('🛗 엘리베이터')}</button>
+      <button className="btn btn--secondary" onClick={() => props.onPick('stairs')}>{tr('🪜 계단 · 에스컬레이터')}</button>
     </div>
   );
 }
@@ -191,10 +203,10 @@ function ExitRouteCard(props: WalkCardProps & { guide: StationExitGuide; kind: '
   return (
     <div className="stack">
       <ExitNumberCard guide={guide} onReplay={replay} />
-      <WalkMainButton onDone={props.onDone} onCompass={props.onCompass} doneLabel="목적지에 도착했어요" />
+      <WalkMainButton onDone={props.onDone} onCompass={props.onCompass} doneLabel={tr('목적지에 도착했어요')} />
       {props.onChange && (
         <button className="btn btn--secondary" onClick={props.onChange}>
-          {props.kind === 'elevator' ? '🪜 계단으로' : '🛗 엘리베이터로'}
+          {tr(props.kind === 'elevator' ? '🪜 계단으로' : '🛗 엘리베이터로')}
         </button>
       )}
     </div>
@@ -232,7 +244,7 @@ function ExitPlainCard({ leg, onDone, onCompass, speak, spoken }: WalkCardProps)
   return (
     <div className="stack">
       <GuidanceBody vm={vm} onReplay={replay} />
-      <WalkMainButton onDone={onDone} onCompass={onCompass} doneLabel="목적지에 도착했어요" />
+      <WalkMainButton onDone={onDone} onCompass={onCompass} doneLabel={tr('목적지에 도착했어요')} />
     </div>
   );
 }
@@ -244,7 +256,7 @@ export function AccessWalkCard({ leg, onDone, onCompass, speak, spoken }: WalkCa
   return (
     <div className="stack stack--fill">
       <GuidanceBody vm={vm} onReplay={replay} />
-      <WalkMainButton onDone={onDone} onCompass={onCompass} doneLabel="타는 곳에 왔어요" />
+      <WalkMainButton onDone={onDone} onCompass={onCompass} doneLabel={tr('타는 곳에 왔어요')} />
       {leg.nextRide && <RouteStrip leg={leg.nextRide} />}
     </div>
   );

@@ -1,4 +1,6 @@
 import { preprocessForSpeech } from '../core/tts/guidanceSpeechBuilder';
+import { getLang, LOCALE, tr } from '../i18n';
+import { plainText } from '../i18n/stations';
 
 /**
  * 음성 출력 어댑터. 기본은 Web Speech API (ko-KR, rate 0.88).
@@ -15,7 +17,7 @@ export function createWebSpeechAdapter(): SpeechAdapter {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   let pending: string | null = null;
 
-  const pickVoice = () => synth?.getVoices().find((v) => v.lang?.toLowerCase().startsWith('ko'));
+  const pickVoice = () => synth?.getVoices().find((v) => v.lang?.toLowerCase().startsWith(getLang()));
 
   // 말소리를 못 내는 브라우저(카톡 안 브라우저 등)면 알림음으로 대신 (기존 길동무와 같음)
   let speechOk: boolean | null = null;
@@ -25,7 +27,7 @@ export function createWebSpeechAdapter(): SpeechAdapter {
     try {
       synth.cancel();
       const u = new SpeechSynthesisUtterance(preprocessForSpeech(text));
-      u.lang = 'ko-KR';
+      u.lang = LOCALE[getLang()];
       u.rate = 0.88;
       const voice = pickVoice();
       if (voice) u.voice = voice;
@@ -54,11 +56,13 @@ export function createWebSpeechAdapter(): SpeechAdapter {
   return {
     supported: !!synth,
     speak(text: string) {
+      // 외국어 안내는 소리를 내지 않아요(역 안이 시끄러워 안 들림). 진동과 화면으로만 알려요
+      const silent = getLang() !== 'ko';
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-        pending = text;
+        pending = silent ? null : text;
         try {
           if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('길동무', { body: text });
+            new Notification(tr('길동무'), { body: plainText(text) });
           }
         } catch {
           /* 일부 브라우저는 페이지에서 Notification 생성 불가 */
@@ -66,7 +70,7 @@ export function createWebSpeechAdapter(): SpeechAdapter {
         navigator.vibrate?.([300, 150, 300]);
         return;
       }
-      speakNow(text);
+      if (!silent) speakNow(text);
     },
     cancel() {
       synth?.cancel();

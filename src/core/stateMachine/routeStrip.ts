@@ -7,6 +7,9 @@
  * 경로 데이터에 있는 이름만 씁니다. 이름이 비었거나 앞 이름과 같으면 건너뛰고, 없는 이름은 지어내지 않아요.
  */
 import type { RideLeg } from './routeLegBuilder';
+import { tr } from '../../i18n';
+import { lineName } from '../../i18n/lines';
+import { stationText } from '../../i18n/stations';
 
 export interface StripStop {
   role: 'board' | 'next' | 'alight';
@@ -22,8 +25,8 @@ function plainName(raw: string | undefined): string {
 
 /** 띠 맨 위에 쓸 노선 이름 (예: "1호선", "153번") */
 export function stripLineLabel(leg: RideLeg): string {
-  if (leg.type === 'BUS_LEG') return leg.busNo ? `${leg.busNo}번` : '버스';
-  return leg.lineKey;
+  if (leg.type === 'BUS_LEG') return leg.busNo ? tr('{no}번', { no: leg.busNo }) : tr('버스');
+  return lineName(leg.lineKey);
 }
 
 const LABELS = {
@@ -44,14 +47,15 @@ export function routeStripStops(leg: RideLeg): StripStop[] {
   ];
   const stops: StripStop[] = [];
   for (const [role, raw] of picks) {
-    const name = plainName(raw);
+    const plain = plainName(raw);
+    const name = plain && leg.type === 'SUBWAY_LEG' ? stationText(plain, leg.lineKey) : plain;
     if (!name) continue;
     const last = stops[stops.length - 1];
     if (last && last.name === name) {
-      if (role === 'alight') stops[stops.length - 1] = { role, label: labels[role], name };
+      if (role === 'alight') stops[stops.length - 1] = { role, label: tr(labels[role]), name };
       continue;
     }
-    stops.push({ role, label: labels[role], name });
+    stops.push({ role, label: tr(labels[role]), name });
   }
   return stops;
 }

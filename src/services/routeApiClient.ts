@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { parseOdsayResponse, OdsayParseError } from '../core/parser/odsayRouteParser';
 import type { RouteCandidate } from '../core/types';
 
@@ -64,7 +65,7 @@ async function readRoutes(res: Response): Promise<RouteCandidate[]> {
     const ra = Number(res.headers.get('Retry-After') ?? '');
     throw new RouteApiError('RATE_LIMITED', '요청이 많아요. 잠시 후 다시 눌러 주세요.', Number.isFinite(ra) ? ra : undefined);
   }
-  if (!res.ok) throw new RouteApiError('SERVER', `길 찾기 서버 오류(${res.status})`);
+  if (!res.ok) throw new RouteApiError('SERVER', tr('길 찾기 서버 오류({status})', { status: res.status }));
   let body: unknown;
   try {
     body = await res.json();

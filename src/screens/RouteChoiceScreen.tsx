@@ -2,15 +2,16 @@ import { useState } from 'react';
 import type { ClassifiedRoutes, ScoredRoute } from '../core/classifier/seniorRouteClassifier';
 import { routeKindLabel } from '../core/classifier/routeKindLabel';
 import { BackButton } from '../components/BackButton';
+import { tr } from '../i18n';
 
 function RouteCard(props: { kind: 'comfort' | 'fast' | 'single'; route: ScoredRoute }) {
   const { route } = props;
-  const name = props.kind === 'comfort' ? '🟢 편하게 걷기' : props.kind === 'fast' ? '🔵 빨리 가기' : '⭐ 추천 길';
+  const name = tr(props.kind === 'comfort' ? '🟢 편하게 걷기' : props.kind === 'fast' ? '🔵 빨리 가기' : '⭐ 추천 길');
   // 전철 / 버스 / 전철+버스 중 어떤 길인지도 한 줄에 같이 보여 줘요
-  const kind = routeKindLabel(route.candidate);
+  const kind = routeKindLabel(route.candidate).split('+').map((k) => tr(k)).join('+');
   return (
     <section className={`route-card route-card--${props.kind}`}>
-      <h2 className="route-card__line">{name}{kind ? ` · ${kind}` : ''} · 약{' '}{Math.round(route.adjustedTotalMin)}분</h2>
+      <h2 className="route-card__line">{name}{kind ? ` · ${kind}` : ''} · {tr('약 {n}분', { n: Math.round(route.adjustedTotalMin) })}</h2>
     </section>
   );
 }
@@ -44,11 +45,11 @@ export function RouteChoiceScreen(props: {
       </header>
       <RouteCard kind={cur.kind} route={cur.route} />
       <div className="stack">
-        <button className="btn btn--primary" onClick={() => props.onPick(cur.route)}>이 길로 안내 시작</button>
+        <button className="btn btn--primary" onClick={() => props.onPick(cur.route)}>{tr('이 길로 안내 시작')}</button>
         {list.length > 1 ? (
-          <button className="btn btn--secondary" onClick={() => setIndex((i) => (i + 1) % list.length)}>다른 길 보기</button>
+          <button className="btn btn--secondary" onClick={() => setIndex((i) => (i + 1) % list.length)}>{tr('다른 길 보기')}</button>
         ) : (
-          <button className="btn btn--secondary" onClick={props.onBack}>처음으로</button>
+          <button className="btn btn--secondary" onClick={props.onBack}>{tr('처음으로')}</button>
         )}
       </div>
     </main>

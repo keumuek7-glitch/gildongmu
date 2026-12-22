@@ -1,3 +1,5 @@
+import type { Lang } from '../../i18n';
+
 /**
  * 보호자 목적지 공유 링크: https://앱주소/?dest=서울대병원&ex=126.9990&ey=37.5797
  *  - dest: 목적지 이름, ex: 경도, ey: 위도 (ODsay 좌표 규칙과 동일하게 x=경도, y=위도)
@@ -16,8 +18,14 @@ export function isInMetroArea(x: number, y: number): boolean {
   return x >= METRO_BOUNDS.minX && x <= METRO_BOUNDS.maxX && y >= METRO_BOUNDS.minY && y <= METRO_BOUNDS.maxY;
 }
 
-export function encodeGuardianLink(baseUrl: string, dest: GuardianDestination): string {
+export function encodeGuardianLink(baseUrl: string, dest: GuardianDestination, lang?: Lang): string {
   const url = new URL(baseUrl);
+  url.search = '';
+  url.hash = '';
+  if (lang) {
+    url.searchParams.set('role', 'elder');
+    url.searchParams.set('lang', lang);
+  }
   url.searchParams.set('dest', dest.name);
   url.searchParams.set('ex', dest.x.toFixed(6));
   url.searchParams.set('ey', dest.y.toFixed(6));

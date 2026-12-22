@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { tr } from '../i18n';
 
 export interface Favorite {
   id: string;
@@ -38,6 +39,8 @@ export function HomeScreen(props: {
   onResume: () => void;
   onDiscardResume: () => void;
   onOpenSettings: () => void;
+  /** 받는 사람 언어를 쓰는 폰에서만: 언어 바꾸기 (작은 선택 칸, 버튼 아님) */
+  languagePicker?: ReactNode;
 }) {
   const [text, setText] = useState(props.destination.name);
 
@@ -50,11 +53,11 @@ export function HomeScreen(props: {
     return (
       <main className="screen">
         <header className="screen__header">
-          <h1>이어서 갈까요?</h1>
+          <h1>{tr('이어서 갈까요?')}</h1>
         </header>
         <div className="stack">
-          <button className="btn btn--primary" onClick={props.onResume}>이어서 가기</button>
-          <button className="btn btn--secondary" onClick={props.onDiscardResume}>새로 시작</button>
+          <button className="btn btn--primary" onClick={props.onResume}>{tr('이어서 가기')}</button>
+          <button className="btn btn--secondary" onClick={props.onDiscardResume}>{tr('새로 시작')}</button>
         </div>
       </main>
     );
@@ -67,8 +70,9 @@ export function HomeScreen(props: {
 
   return (
     <main className="screen">
+      {props.languagePicker}
       <header className="screen__header">
-        <h1>어디로 가세요?</h1>
+        <h1>{tr('어디로 가세요?')}</h1>
       </header>
 
       {props.originWarning && <p className="muted warn">{props.originWarning}</p>}
@@ -80,16 +84,16 @@ export function HomeScreen(props: {
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="가고 싶은 곳을 써 주세요"
-          aria-label="가고 싶은 곳"
+          placeholder={tr('가고 싶은 곳을 써 주세요')}
+          aria-label={tr('가고 싶은 곳')}
           enterKeyHint="search"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
           disabled={props.loading}
         />
-        <button className="btn btn--primary" type="submit" disabled={props.loading}>찾기</button>
-        <button className="btn btn--secondary" type="button" onClick={props.onOpenSettings}>⚙ 설정</button>
+        <button className="btn btn--primary" type="submit" disabled={props.loading}>{tr('찾기')}</button>
+        <button className="btn btn--secondary" type="button" onClick={props.onOpenSettings}>{tr('⚙ 설정')}</button>
       </form>
 
       {props.loading && <p className="status" role="status">{props.loadingText}</p>}

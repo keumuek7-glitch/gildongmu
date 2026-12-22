@@ -145,7 +145,7 @@ export function SettingsScreen(props: {
           <p className="hint" role="status">{getOdsayKey() ? '길 찾기 키를 저장했어요' : '길 찾기 키를 지웠어요'}</p>
         )}
         <p className="hint">오늘 남은 길 찾기: {dailyLimit.remaining()}번 (하루 {dailyLimit.limit}번까지). 앱이 직접 계산한 지하철 길은 세지 않아요.</p>
-        <p className="hint">지하철 시간·좌표 출처: 서울교통공사 (공공누리 1유형)</p>
+        <p className="hint">지하철 시간·좌표 출처: 서울교통공사 (공공누리 1유형) · 역번호·영문 역명: 서울 열린데이터광장</p>
         <p className="hint">
           저장해 둔 길: {routeCache.count()}곳 · 저장에서 꺼낸 횟수 {cacheStats.hit} 대 새로 찾은 횟수 {cacheStats.miss}
         </p>
