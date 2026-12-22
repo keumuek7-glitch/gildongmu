@@ -14,6 +14,8 @@ export type RouteApiErrorKind =
   | 'SERVER'
   | 'BAD_RESPONSE'
   | 'NO_ROUTE'
+  /** 서버도 길 찾기 키도 없어 이 곳은 찾을 수 없음 */
+  | 'NO_KEY'
   /** 이 폰에서 하루에 쓸 수 있는 길 찾기 횟수를 다 씀 */
   | 'DAILY_LIMIT';
 
@@ -105,6 +107,6 @@ export async function fetchOdsayDirect(
 
 /**
  * GitHub Pages처럼 서버(프록시)가 없는 곳에서는 VITE_STATIC_DEMO=true 로 빌드합니다.
- * 이때 설정에 길 찾기 키가 없으면 시연용 샘플 경로(청량리역 → 서울대병원)를 씁니다.
+ * 이때 설정에 길 찾기 키가 없으면 앱이 직접 계산할 수 있는 길(서울 지하철·걷기)만 안내합니다.
  */
 export const STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === 'true';

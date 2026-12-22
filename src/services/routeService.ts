@@ -8,7 +8,7 @@ import type { RouteCache } from './routeCache';
  * 길을 가져오는 곳(RouteProvider)은 갈아 끼울 수 있어서, 나중에 서울시 공공자료로 앱이 직접 길을 계산하는 방식(A안)을
  * provider 하나로 추가하고 이 파일의 나머지(저장·하루 상한)는 그대로 둡니다.
  */
-export type RouteSource = 'cache' | 'sample' | 'proxy' | 'odsay-browser' | 'subway-local' | 'walk-local';
+export type RouteSource = 'cache' | 'none' | 'sample' | 'proxy' | 'odsay-browser' | 'subway-local' | 'walk-local';
 
 export interface RouteProvider {
   readonly id: Exclude<RouteSource, 'cache'>;
@@ -41,11 +41,26 @@ export function odsayBrowserProvider(apiKey: string): RouteProvider {
   return { id: 'odsay-browser', metered: true, fetch: (c) => fetchOdsayDirect(c, apiKey) };
 }
 
-/** 설정에 길 찾기 키가 있으면 폰에서 바로, 없으면 시연용 샘플(Pages 빌드) 또는 프록시(개발) */
-export function pickProvider(opts: { odsayKey: string; staticDemo: boolean }): RouteProvider {
+export const NO_KEY_MESSAGE = '이 곳은 아직 길을 찾아 드릴 수 없어요. 길을 보내 준 분이나 역무원에게 물어봐 주세요.';
+
+/** 서버도 키도 없는 곳: 가짜 길을 보여 주지 않고 못 찾는다고 알려요 */
+export const noKeyProvider: RouteProvider = {
+  id: 'none',
+  metered: false,
+  async fetch() {
+    throw new RouteApiError('NO_KEY', NO_KEY_MESSAGE);
+  },
+};
+
+/**
+ * 설정에 길 찾기 키가 있으면 폰에서 바로, 없으면 개발에서는 프록시.
+ * Pages 빌드(staticDemo)에서 키가 없으면 '못 찾음'. 시연용 샘플 길은 시험 모드(demo)를 켠 폰에서만 나와요.
+ */
+export function pickProvider(opts: { odsayKey: string; staticDemo: boolean; demo?: boolean }): RouteProvider {
   const key = opts.odsayKey.trim();
   if (key) return odsayBrowserProvider(key);
-  return opts.staticDemo ? sampleProvider : proxyProvider;
+  if (!opts.staticDemo) return proxyProvider;
+  return opts.demo ? sampleProvider : noKeyProvider;
 }
 
 /**

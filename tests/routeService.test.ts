@@ -146,9 +146,20 @@ describe('길 가져오는 곳 고르기', () => {
     expect(cache.count()).toBe(0);
   });
 
-  it('키가 있으면 폰에서 바로, 없으면 샘플(Pages) 또는 프록시', () => {
+  it('Pages에서 키가 없으면 가짜 길 대신 못 찾는다고 알린다', async () => {
+    const store = memStore();
+    const service = createRouteService({
+      getProvider: () => pickProvider({ odsayKey: '', staticDemo: true }),
+      cache: new RouteCache(store),
+      limit: new DailyLimit(store),
+    });
+    await expect(service.getRoutes(at(0))).rejects.toMatchObject({ kind: 'NO_KEY' });
+  });
+
+  it('키가 있으면 폰에서 바로, 없으면 못 찾음(Pages) 또는 프록시. 샘플은 시험 모드만', () => {
     expect(pickProvider({ odsayKey: ' abc ', staticDemo: true }).id).toBe('odsay-browser');
-    expect(pickProvider({ odsayKey: '', staticDemo: true }).id).toBe('sample');
+    expect(pickProvider({ odsayKey: '', staticDemo: true }).id).toBe('none');
+    expect(pickProvider({ odsayKey: '', staticDemo: true, demo: true }).id).toBe('sample');
     expect(pickProvider({ odsayKey: '  ', staticDemo: false }).id).toBe('proxy');
   });
 });
