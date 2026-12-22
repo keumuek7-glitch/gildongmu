@@ -1,6 +1,6 @@
 /**
- * 현재 위치(GPS)를 다시 조회하고, 실패하면 폴백 좌표를 돌려줍니다.
- * 폴백 좌표는 시연용 청량리역 부근 대략 좌표입니다.
+ * 현재 위치(GPS)를 다시 조회하고, 실패하면 source 'FALLBACK' 과 이유를 돌려줍니다.
+ * 폴백 좌표(청량리역 부근)는 시험 모드의 시연에만 씁니다. 길 찾기에 써도 되는지는 usableOrigin 으로 확인합니다.
  */
 export interface LocationResult {
   x: number; // 경도
@@ -36,4 +36,9 @@ export function getCurrentLocation(timeoutMs = 6000, geo: Geolocation | undefine
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 },
     );
   });
+}
+
+/** 길을 찾을 출발지로 써도 되는지: 위치를 못 잡은 폰은 시험 모드(demo)에서만 시연 좌표로 찾아요 */
+export function usableOrigin(loc: LocationResult, demo: boolean): boolean {
+  return loc.source === 'GPS' || demo;
 }

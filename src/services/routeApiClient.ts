@@ -16,6 +16,8 @@ export type RouteApiErrorKind =
   | 'NO_ROUTE'
   /** 서버도 길 찾기 키도 없어 이 곳은 찾을 수 없음 */
   | 'NO_KEY'
+  /** 현재 위치를 못 잡아 출발지를 모름 */
+  | 'NO_LOCATION'
   /** 이 폰에서 하루에 쓸 수 있는 길 찾기 횟수를 다 씀 */
   | 'DAILY_LIMIT';
 
