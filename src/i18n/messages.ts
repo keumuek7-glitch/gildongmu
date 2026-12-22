@@ -187,6 +187,7 @@ export const MESSAGES: Record<string, { ja: string; en: string; zh: string }> = 
   "로드뷰를 여는 중 오류가 났어요": { ja: "ロードビューを開く際にエラーが起きました", en: "Error opening road view", zh: "打开街景时出错" },
   "로드뷰를 불러오지 못했어요": { ja: "ロードビューを読み込めませんでした", en: "Road view did not load", zh: "无法加载街景" },
   // errors
+  "이 곳은 아직 길을 찾아 드릴 수 없어요. 길을 보내 준 분이나 역무원에게 물어봐 주세요.": { ja: "この場所はまだ経路をご案内できません。道案内を送ってくれた人か駅員に聞いてください。", en: "We cannot find a route to this place yet. Please ask the person who sent you the link, or station staff.", zh: "暂时无法为您查找到这里的路线。请询问给您发送链接的人或车站工作人员。" },
   "길 찾기가 오래 걸리고 있어요. 잠시 후 다시 눌러 주세요.": { ja: "経路検索に時間がかかっています。少し後でもう一度押してください。", en: "The search is taking too long. Please try again shortly.", zh: "查找路线耗时过长，请稍后再试。" },
   "인터넷 연결을 확인해 주세요.": { ja: "インターネット接続を確認してください。", en: "Check your internet connection.", zh: "请检查网络连接。" },
   "갈 수 있는 대중교통 길을 찾지 못했어요.": { ja: "公共交通の経路が見つかりませんでした。", en: "No public transport route was found.", zh: "未找到公共交通路线。" },

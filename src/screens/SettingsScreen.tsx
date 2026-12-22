@@ -38,11 +38,13 @@ export function SettingsScreen(props: {
   const [, refresh] = useState(0);
   const elder = props.role === 'elder';
 
-  const provider = pickProvider({ odsayKey: getOdsayKey(), staticDemo: STATIC_DEMO });
+  const provider = pickProvider({ odsayKey: getOdsayKey(), staticDemo: STATIC_DEMO, demo: props.testMode });
   const cacheStats = routeCache.stats();
   const ownNote = '서울 지하철만 타는 길은 앱이 직접 계산해요.';
   const routeModeNote =
-    provider.id === 'sample'
+    provider.id === 'none'
+      ? `${ownNote} 그 밖의 길은 아직 못 찾아요. 키를 넣으면 찾아요.`
+      : provider.id === 'sample'
       ? `${ownNote} 그 밖의 길은 시연용 샘플 길(청량리역에서 서울대병원까지)만 나와요. 키를 넣으면 진짜 길을 찾아요.`
       : provider.id === 'odsay-browser'
         ? `${ownNote} 그 밖의 길은 이 폰에서 바로 찾아요.`

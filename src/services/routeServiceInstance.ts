@@ -19,7 +19,7 @@ export function setOdsayKey(k: string): void {
 }
 
 export const routeService = createRouteService({
-  getProvider: () => pickProvider({ odsayKey: getOdsayKey(), staticDemo: STATIC_DEMO }),
+  getProvider: () => pickProvider({ odsayKey: getOdsayKey(), staticDemo: STATIC_DEMO, demo: gdStore.get('testMode', false) }),
   cache: routeCache,
   limit: dailyLimit,
   // 서울 지하철만 타는 길은 앱이 먼저 직접 계산하고, 못 찾을 때만 바깥 길 찾기를 부릅니다.
